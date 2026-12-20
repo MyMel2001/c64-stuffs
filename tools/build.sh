@@ -1,5 +1,6 @@
 #!/bin/sh
 # Builds every tool into build/<folder>/: <name>.prg and <name>.d64
+# comix64 is built into build/comix64/comix64.d64 (needs Python 3)
 # Usage: ./build.sh            build everything
 #        ./build.sh writer ...   build only the named folders
 set -e
@@ -15,6 +16,15 @@ failed=""
 for dir in "$@"; do
   dir=${dir%/}
   [ "$dir" = build ] && continue
+  # comix64 has its own builder, which keeps your files on an existing disk
+  if [ "$dir" = comix64 ]; then
+    if VICE_BIN=$(dirname "$(command -v c1541)") python3 comix64/build.py build/comix64/comix64.d64 >/dev/null; then
+      ok=$((ok+1))
+    else
+      failed="$failed $dir"
+    fi
+    continue
+  fi
   found=0
   for src in "$dir"/*.bas; do
     [ -f "$src" ] || continue

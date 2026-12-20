@@ -1,6 +1,6 @@
 # Game index
 
-253 new games plus the 4 originals.
+253 new games, Candy Chase and the 4 originals.
 
 Run `./build.sh` to build every game into `build/<folder>/` (a `.prg` and a `.d64` each), or `./build.sh <folder> ...` for just some. It needs VICE's `petcat` and `c1541`.
 
@@ -12,6 +12,10 @@ The new games are built on 85 different game mechanics. Each row below is one me
 - [ASCII Intruders](ascii-intruders/README.md)
 - [Goat Simulator 64](goat-simulator-64/README.md)
 - [Poodletooth's Funny Farms](poodletooths-funny-farms/README.md)
+
+## Candy Chase
+
+[Candy Chase](candy-chase/README.md): race an alien for peanut butter candy, against the computer or a second player.
 
 ## New games
 

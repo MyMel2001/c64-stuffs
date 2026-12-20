@@ -15,7 +15,10 @@ python3 build.py
 
 On real hardware, write `comix64.d64` to a disk, then `LOAD"*",8` and `RUN`.
 
-**`build.py` recreates the disk image**, so any files you made inside comix64 are
+`tools/build.sh` also builds it, into `tools/build/comix64/comix64.d64`. Rebuilding
+that disk replaces only the programs, so your files on it are kept.
+
+**`build.py` with no argument recreates the disk image**, so any files you made inside comix64 are
 lost. Copy `comix64.d64` elsewhere and use the copy if you want to keep them.
 
 **Loading is slow on a stock 1541.** The shell is 23 KB, so expect about a minute

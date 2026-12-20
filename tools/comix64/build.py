@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Build comix64.d64 from src/*.bas and root/.
 
+Usage: build.py          recreate comix64.d64 next to this script
+       build.py DISK     build DISK; if it exists, only its programs are
+                         replaced, so the files on it are kept
+
 Source format (plain text, lowercase BASIC V2):
   'comment            ignored
   @name               label, refers to the next BASIC line
@@ -160,20 +164,39 @@ def make_fs():
     files.append((host, "fs.tab"))
     return files
 
+def c1541(*args):
+    r = subprocess.run([os.path.join(VICE, "c1541")] + list(args), capture_output=True, text=True)
+    if r.returncode or "ERR =" in r.stderr:
+        sys.exit(r.stdout + r.stderr)
+
 def main():
+    disk = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else None
+    update = disk is not None and os.path.exists(disk)
+    disk = disk or os.path.join(HERE, "comix64.d64")
+    os.makedirs(os.path.dirname(disk), exist_ok=True)
     shutil.rmtree(BUILD, ignore_errors=True)
     os.makedirs(BUILD)
     for p in PROGRAMS:
         print("%-8s %5d bytes" % (p, assemble(p)))
-    disk = os.path.join(HERE, "comix64.d64")
-    cmd = [os.path.join(VICE, "c1541"), "-format", "comix64,64", "d64", disk]
+    writes = []
     for p in PROGRAMS:
-        cmd += ["-write", os.path.join(BUILD, p + ".prg"), p]
-    for host, name in make_fs():
-        cmd += ["-write", host, name + ",s"]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode or "ERR" in r.stderr:
-        sys.exit(r.stdout + r.stderr)
+        writes += ["-write", os.path.join(BUILD, p + ".prg"), p]
+    files = make_fs()
+    # work on a copy, so a failed build leaves the old disk as it was
+    new = disk + ".new"
+    try:
+        if update:
+            shutil.copy(disk, new)
+            c1541("-attach", new, "-delete", *PROGRAMS)
+            c1541("-attach", new, *writes)
+        else:
+            for host, name in files:
+                writes += ["-write", host, name + ",s"]
+            c1541("-format", "comix64,64", "d64", new, *writes)
+        os.replace(new, disk)
+    finally:
+        if os.path.exists(new):
+            os.remove(new)
     print("wrote", disk)
 
 if __name__ == "__main__":

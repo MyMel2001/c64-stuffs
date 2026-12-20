@@ -4,14 +4,14 @@ Games, tools and applications for the Commodore 64, written in Commodore 64 BASI
 
 | Folder | What is in it |
 |---|---|
-| [games/](games/GAMES.md) | 257 games: 4 originals and 253 smaller ones |
+| [games/](games/GAMES.md) | 258 games: 4 originals, 253 smaller ones and Candy Chase |
 | [tools/](tools/TOOLS.md) | 142 tools, 5 applications, `comix64` and a telnet BBS |
 
 ## Requirements
 
 - [VICE](https://vice-emu.sourceforge.io/), for `petcat`, `c1541` and `x64sc`. The scripts use the ones on your `PATH`, or look in `/Applications/vice-*/bin` on macOS.
 - A POSIX shell.
-- Python 3, only for building `comix64`.
+- Python 3, to build `comix64`.
 
 ## Build and run
 
@@ -42,6 +42,8 @@ On a real C64 (or an SD drive or Ultimate), mount the `.d64` or copy the `.prg`,
 ## Games
 
 The games follow Bushnell's law: simple to learn, hard to master. The 253 smaller games are built on 85 mechanics, and [GAMES.md](games/GAMES.md) groups them that way. They have 20 levels, and a password that brings you back to your level and score.
+
+[Candy Chase](games/candy-chase/README.md) is a race against an alien for peanut butter candy, for one or two players.
 
 The four originals are larger:
 
@@ -80,7 +82,7 @@ Exports are slow at real C64 speed: a few minutes for a document, and about ten 
 
 ## Other projects
 
-- [comix64](tools/comix64/README.md): a small Unix-like environment in BASIC that keeps its files on its boot floppy. Its build recreates the disk and erases your files on it, so `./build.sh` only builds it when the disk is missing.
+- [comix64](tools/comix64/README.md): a small Unix-like environment in BASIC that keeps its files on its boot floppy. `./build.sh` puts its disk in `tools/build/comix64/`, and rebuilding keeps your files on it.
 - [NodeMixaholic BBS](tools/FOR-MODERN-PCS/bbs): a telnet bulletin board for macOS and Linux, with C64 BASIC door games. It runs on a modern computer, not on a C64.
 
 ## Testing
@@ -93,4 +95,4 @@ The programs were tested in VICE 3.10. They have not been run on real hardware, 
 
 ## AI disclosure
 
-The 253 smaller games, the 142 tools, the five applications and their build scripts were written with Claude.
+The 253 smaller games, Candy Chase, the 142 tools, the five applications and their build scripts were written with Claude.
