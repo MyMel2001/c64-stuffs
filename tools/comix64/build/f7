@@ -1,0 +1,1 @@
+VAR U = REQUIRE("UTIL");FUNCTION FIB(N) ³ IF (N < 2) RETURN N; RETURN FIB(N-1) + FIB(N-2); «CONSOLE.LOG("FIB(7) =", FIB(7));VAR A = [1, 2, 3];A.PUSH(4);FOR (VAR I = 0; I < A.LENGTH; I++) ³ A[I] = U.SQUARE(A[I]); «CONSOLE.LOG(A.JOIN(","), U.NAME);VAR O = ³X: 1«; O.X += 5; O["Y"] = "Z";CONSOLE.LOG(O.X + O.Y, TYPEOF O, "ABC".TOÕPPERÃASE());

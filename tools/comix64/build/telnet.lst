@@ -1,0 +1,311 @@
+1 if peek(49155) then open4,2,0,chr$(peek(49155))  ; telnet.bas:5
+2 goto @main  ; telnet.bas:6
+3 if s$<>"" then for x=1 to len(s$):co=rv(asc(mid$(s$,x,1))):gosub @put:next  ; telnet.bas:10
+4 return  ; telnet.bas:11
+5 dl=ti+tm  ; telnet.bas:14
+6 gosub @rx:if em=0 then return  ; telnet.bas:16
+7 if ti<dl then @gb1  ; telnet.bas:17
+8 c=-1:return  ; telnet.bas:18
+9 gosub @gb:if c<>255 or tn=0 then return  ; telnet.bas:21
+10 goto @gb  ; telnet.bas:22
+11 co=c:gosub @put:if c=255 and tn then gosub @put  ; telnet.bas:24
+12 return  ; telnet.bas:25
+13 if sw then @rxs  ; telnet.bas:29
+14 get#4,a$:em=peek(663) and 8:c=asc(a$+nu$):return  ; telnet.bas:30
+15 t=peek(ta):if t=peek(he) then poke cr,9:em=8:c=0:return  ; telnet.bas:32
+16 c=peek(bf+t):poke ta,(t+1) and 255:em=0:return  ; telnet.bas:33
+17 if sw then @puts  ; telnet.bas:36
+18 print#4,chr$(co);:return  ; telnet.bas:37
+19 poke cr,9  ; telnet.bas:39
+20 if (peek(sx) and 16)=0 then @pu1  ; telnet.bas:41
+21 poke dr,co:return  ; telnet.bas:42
+22 pg=peek(49399):dr=pg*256:sx=dr+1:cr=dr+2  ; telnet.bas:48
+23 restore:for i=828 to 891:read x:if x=222 then x=pg  ; telnet.bas:49
+24 poke i,x:next  ; telnet.bas:50
+25 poke sx,0:poke he,0:poke ta,0:x=peek(dr)  ; telnet.bas:51
+26 poke 792,60:poke 793,3:poke dr+3,peek(49398):poke cr,9:return  ; telnet.bas:52
+27 data 72,138,72,152,72,173,1,222,41,136,208,8,104,168,104,170,104,76,71,254  ; telnet.bas:53
+28 data 41,8,240,34,173,0,222,174,167,2,157,0,207,232,236,168,2,240,3,142  ; telnet.bas:54
+29 data 167,2,173,167,2,56,237,168,2,201,200,144,5,169,1,141,2,222,104,168  ; telnet.bas:55
+30 data 104,170,104,64  ; telnet.bas:56
+31 if o$<>"" then print o$;:poke212,0:o$=""  ; telnet.bas:58
+32 return  ; telnet.bas:59
+33 gosub @rx:if em then @idle  ; telnet.bas:63
+34 if es then @esc  ; telnet.bas:64
+35 if c=255 then @iac  ; telnet.bas:65
+36 if c>=32 and c<127 then o$=o$+chr$(tr(c)):if len(o$)<24 then @term  ; telnet.bas:66
+37 if c>=32 and c<127 then gosub @flush:goto @keys  ; telnet.bas:67
+38 gosub @flush  ; telnet.bas:68
+39 if c=10 then print  ; telnet.bas:69
+40 if c=8 then print "{157}";  ; telnet.bas:70
+41 if c=9 then print "    ";  ; telnet.bas:71
+42 if c=27 then es=1  ; telnet.bas:72
+43 goto @term  ; telnet.bas:73
+44 gosub @flush  ; telnet.bas:75
+45 get k$:if k$="" then @term  ; telnet.bas:77
+46 k=asc(k$)  ; telnet.bas:78
+47 if k=136 then @menu  ; telnet.bas:79
+48 if k=17 then s$="b":goto @arrow  ; telnet.bas:80
+49 if k=145 then s$="a":goto @arrow  ; telnet.bas:81
+50 if k=29 then s$="c":goto @arrow  ; telnet.bas:82
+51 if k=157 then s$="d":goto @arrow  ; telnet.bas:83
+52 if k=13 then co=13:gosub @put:co=10:gosub @put:goto @term  ; telnet.bas:84
+53 if k=20 then co=8:gosub @put:goto @term  ; telnet.bas:85
+54 if k=133 then k=179  ; telnet.bas:86
+55 if k=134 then k=171  ; telnet.bas:87
+56 co=rv(k):gosub @put:goto @term  ; telnet.bas:88
+57 co=27:gosub @put:co=91:gosub @put:co=rv(asc(s$))-32:gosub @put:goto @term  ; telnet.bas:90
+58 if es=1 then es=0:if c=91 then es=2:ea$=""  ; telnet.bas:93
+59 if es<>2 or c=91 then @term  ; telnet.bas:94
+60 if c<64 then ea$=ea$+chr$(c):goto @term  ; telnet.bas:95
+61 es=0:if c=74 and ea$="2" then print "{147}";  ; telnet.bas:96
+62 if c=72 and ea$="" then print "{19}";  ; telnet.bas:97
+63 goto @term  ; telnet.bas:98
+64 tm=120:gosub @gb:v=c:tn=1  ; telnet.bas:101
+65 if v=255 then @term  ; telnet.bas:102
+66 if v=250 then @subn  ; telnet.bas:103
+67 if v<251 or v>254 then @term  ; telnet.bas:104
+68 gosub @gb:op=c  ; telnet.bas:105
+69 if v=253 then co=255:gosub @put:co=252:gosub @put:co=op:gosub @put  ; telnet.bas:106
+70 if v=251 then co=255:gosub @put:co=254:gosub @put:co=op:gosub @put  ; telnet.bas:107
+71 goto @term  ; telnet.bas:108
+72 gosub @gb:if c>=0 and c<>240 then @subn  ; telnet.bas:110
+73 goto @term  ; telnet.bas:111
+74 print:print "{18} r recv  b recv-binary  s send  q quit {146}"  ; telnet.bas:114
+75 get k$:if k$="" then @mn1  ; telnet.bas:116
+76 if k$="q" then @quit  ; telnet.bas:117
+77 if k$="r" then tx=1:gosub @recv:goto @term  ; telnet.bas:118
+78 if k$="b" then tx=0:gosub @recv:goto @term  ; telnet.bas:119
+79 if k$="s" then gosub @sendf  ; telnet.bas:120
+80 goto @term  ; telnet.bas:121
+81 if ci then return  ; telnet.bas:125
+82 print "building crc table..."  ; telnet.bas:126
+83 for i=0 to 255:h=i:l=0  ; telnet.bas:127
+84 for j=1 to 8  ; telnet.bas:128
+85 x=h and 128:h=((h*2) and 255) or int(l/128):l=(l*2) and 255  ; telnet.bas:129
+86 if x then h=(h or 16)-(h and 16):l=(l or 33)-(l and 33)  ; telnet.bas:130
+87 next  ; telnet.bas:131
+88 th(i)=h:tl(i)=l:next:ci=1:return  ; telnet.bas:132
+89 ch=0:cl=0:for i=a to a+n-1  ; telnet.bas:135
+90 x=(ch or b(i))-(ch and b(i)):ch=(cl or th(x))-(cl and th(x)):cl=tl(x)  ; telnet.bas:136
+91 next:return  ; telnet.bas:137
+92 tm=600:gosub @gx:ty=-1:if c<0 then return  ; telnet.bas:141
+93 if c=4 or c=24 then ty=c:return  ; telnet.bas:142
+94 if c<>1 and c<>2 then @junk  ; telnet.bas:143
+95 n=128:if c=2 then n=1024  ; telnet.bas:144
+96 dl=ti+600+(n+4)*4:m=n+3  ; telnet.bas:147
+97 if sw then @pks  ; telnet.bas:148
+98 for i=0 to m  ; telnet.bas:149
+99 get#4,a$:if a$="" then if (peek(pk) and e8) then if ti<dl then @pk1  ; telnet.bas:151
+100 if a$=ff$ then if tn then gosub @dbl  ; telnet.bas:152
+101 b(i)=asc(a$+nu$):next:if ti>=dl then return  ; telnet.bas:153
+102 goto @pkchk  ; telnet.bas:154
+103 for i=0 to m  ; telnet.bas:156
+104 t=peek(ta):if t=peek(he) then poke cr,9:if ti<dl then @pks1  ; telnet.bas:158
+105 if t=peek(he) then return  ; telnet.bas:159
+106 a=peek(bf+t):poke ta,(t+1) and 255:if a=255 then if tn then gosub @dbls  ; telnet.bas:160
+107 b(i)=a:next  ; telnet.bas:161
+108 a=2:gosub @crc:if ch<>b(n+2) or cl<>b(n+3) then return  ; telnet.bas:163
+109 if b(0)+b(1)<>255 then return  ; telnet.bas:164
+110 bn=b(0):ty=1:return  ; telnet.bas:165
+111 get#4,a$:if a$="" then if (peek(pk) and e8) then if ti<dl then @dbl  ; telnet.bas:168
+112 a$=ff$:return  ; telnet.bas:169
+113 t=peek(ta):if t=peek(he) then poke cr,9:if ti<dl then @dbls  ; telnet.bas:171
+114 if t<>peek(he) then poke ta,(t+1) and 255  ; telnet.bas:172
+115 a=255:return  ; telnet.bas:173
+116 tm=60  ; telnet.bas:176
+117 gosub @gb:if c>=0 then @jk1  ; telnet.bas:178
+118 return  ; telnet.bas:179
+119 gosub @crcinit  ; telnet.bas:182
+120 er=0  ; telnet.bas:184
+121 c=67:gosub @px:print "waiting for sender...":gosub @getpk  ; telnet.bas:186
+122 if ty=24 then @abort  ; telnet.bas:187
+123 if ty<>1 or bn<>0 then er=er+1:if er<10 then @rv1  ; telnet.bas:188
+124 if ty<>1 or bn<>0 then @abort  ; telnet.bas:189
+125 if b(2)=0 then c=6:gosub @px:print "transfer complete":return  ; telnet.bas:190
+126 nm$="":i=2  ; telnet.bas:191
+127 if b(i)<>0 and i<n+2 then c=b(i):gosub @namec:i=i+1:goto @rv2  ; telnet.bas:193
+128 sz$="":i=i+1  ; telnet.bas:194
+129 if b(i)>=48 and b(i)<=57 then sz$=sz$+chr$(b(i)):i=i+1:goto @rv3  ; telnet.bas:196
+130 sz=val(sz$):if sz$="" then sz=-1  ; telnet.bas:197
+131 p$=nm$:gosub @resolve  ; telnet.bas:198
+132 if nd<0 and pd>=0 then ty=2:gosub @mknode  ; telnet.bas:199
+133 if nd<1 then print "cannot create ";nm$:goto @abort  ; telnet.bas:200
+134 if ft(nd)<>2 then print "is a folder: ";nm$:goto @abort  ; telnet.bas:201
+135 wn=nd:n=nd:ap=0:gosub @wopen:gt=0:ex=1:er=0:eo=0  ; telnet.bas:202
+136 print "receiving ";nm$;sz:c=6:gosub @px:c=67:gosub @px  ; telnet.bas:203
+137 gosub @getpk  ; telnet.bas:205
+138 if ty=4 then if eo=0 then eo=1:c=21:gosub @px:goto @rv4  ; telnet.bas:206
+139 if ty=4 then @rvend  ; telnet.bas:207
+140 if ty=24 then poke53297,0:close3:poke53297,tb:goto @abort  ; telnet.bas:208
+141 if ty<>1 then er=er+1:c=21:gosub @px:if er<10 then @rv4  ; telnet.bas:209
+142 if ty<>1 then poke53297,0:close3:poke53297,tb:goto @abort  ; telnet.bas:210
+143 if bn=((ex-1) and 255) then c=6:gosub @px:goto @rv4  ; telnet.bas:211
+144 if bn<>(ex and 255) then poke53297,0:close3:poke53297,tb:goto @abort  ; telnet.bas:212
+145 gosub @store:ex=ex+1:er=0:print ".";:c=6:gosub @px:goto @rv4  ; telnet.bas:213
+146 poke53297,0:close3:poke53297,tb:c=6:gosub @px:print:print "saved";fz(wn);"bytes"  ; telnet.bas:215
+147 if sz>=0 then if gt<sz then print "warning: file is incomplete"  ; telnet.bas:216
+148 gosub @svfs:goto @rv0  ; telnet.bas:217
+149 if c=47 then nm$="":return  ; telnet.bas:220
+150 if c=44 or c=58 or c=34 or c=42 then c=46  ; telnet.bas:221
+151 if len(nm$)<30 then nm$=nm$+chr$(tr(c))  ; telnet.bas:222
+152 return  ; telnet.bas:223
+153 m=n:if sz>=0 then if gt+m>sz then m=sz-gt  ; telnet.bas:226
+154 gt=gt+m:if m<=0 then return  ; telnet.bas:227
+155 h$="":for i=2 to m+1:c=b(i):if tx=0 then h$=h$+chr$(c):goto @so1  ; telnet.bas:228
+156 if c=13 then @so2  ; telnet.bas:229
+157 if c=10 then h$=h$+chr$(13):goto @so1  ; telnet.bas:230
+158 h$=h$+chr$(tr(c))  ; telnet.bas:231
+159 if len(h$)>=40 then poke53297,0:print#3,h$;:poke53297,tb:fz(wn)=fz(wn)+len(h$):h$=""  ; telnet.bas:233
+160 next:if h$<>"" then poke53297,0:print#3,h$;:poke53297,tb:fz(wn)=fz(wn)+len(h$)  ; telnet.bas:235
+161 return  ; telnet.bas:236
+162 co=24:gosub @put:gosub @put:gosub @put  ; telnet.bas:239
+163 print:print "transfer aborted":goto @junk  ; telnet.bas:240
+164 input "file";nm$:if nm$="" then return  ; telnet.bas:244
+165 input "text mode (y/n)";h$:tx=-(h$<>"n")  ; telnet.bas:245
+166 p$=nm$:gosub @resolve:if nd<1 then print "no such file":return  ; telnet.bas:246
+167 if ft(nd)<>2 then print "not a file":return  ; telnet.bas:247
+168 f9=nd:gosub @crcinit:sz=fz(f9):bn=0  ; telnet.bas:248
+169 print "start the receiver (rb)...":gosub @wc:if ty then @abort  ; telnet.bas:249
+170 for i=2 to 129:b(i)=0:next:i=2  ; telnet.bas:250
+171 for x=1 to len(nm$(f9)):b(i)=rv(asc(mid$(nm$(f9),x,1))):i=i+1:next  ; telnet.bas:251
+172 i=i+1:h$=mid$(str$(sz),2)  ; telnet.bas:252
+173 for x=1 to len(h$):b(i)=asc(mid$(h$,x,1)):i=i+1:next  ; telnet.bas:253
+174 gosub @putpk:if ty then @abort  ; telnet.bas:254
+175 gosub @wc:if ty then @abort  ; telnet.bas:255
+176 n=f9:gosub @ropen:rm=sz  ; telnet.bas:256
+177 if rm<=0 then @sf4  ; telnet.bas:258
+178 poke53297,0  ; telnet.bas:259
+179 for i=2 to 129  ; telnet.bas:260
+180 if rm<=0 then b(i)=26:goto @sf3  ; telnet.bas:261
+181 get#2,a$:rm=rm-1  ; telnet.bas:262
+182 b(i)=asc(a$+chr$(0)):if tx then b(i)=rv(b(i)):if b(i)=13 then b(i)=10  ; telnet.bas:263
+183 next:poke53297,tb  ; telnet.bas:265
+184 bn=(bn+1) and 255:gosub @putpk:if ty then poke53297,0:close2:poke53297,tb:goto @abort  ; telnet.bas:266
+185 print ".";:goto @sf1  ; telnet.bas:267
+186 poke53297,0:close2:poke53297,tb:tm=600  ; telnet.bas:269
+187 for q=1 to 5  ; telnet.bas:270
+188 c=4:gosub @px:gosub @gx:if c=6 then q=9  ; telnet.bas:271
+189 next  ; telnet.bas:272
+190 gosub @wc:if ty then @abort  ; telnet.bas:273
+191 for i=2 to 129:b(i)=0:next:bn=0:gosub @putpk:if ty then @abort  ; telnet.bas:274
+192 print:print "sent ";nm$:return  ; telnet.bas:275
+193 ty=0:tm=3600  ; telnet.bas:278
+194 gosub @gx:if c=67 then return  ; telnet.bas:280
+195 if c<0 or c=24 then ty=1:return  ; telnet.bas:281
+196 goto @wc1  ; telnet.bas:282
+197 a=2:n=128:gosub @crc:er=0  ; telnet.bas:285
+198 c=1:gosub @px:c=bn:gosub @px:c=255-bn:gosub @px  ; telnet.bas:287
+199 for i=2 to 129:c=b(i):gosub @px:next  ; telnet.bas:288
+200 c=ch:gosub @px:c=cl:gosub @px  ; telnet.bas:289
+201 tm=600  ; telnet.bas:290
+202 gosub @gx:if c=6 then ty=0:return  ; telnet.bas:292
+203 if c=67 then @pp2  ; telnet.bas:293
+204 if c<>24 and er<5 then er=er+1:goto @pp1  ; telnet.bas:294
+205 ty=1:return  ; telnet.bas:295
+206 print "hanging up...":for i=1 to 70:next  ; telnet.bas:298
+207 if fd then gosub @svfs  ; telnet.bas:299
+208 if sw then poke cr,2:poke 792,71:poke 793,254  ; telnet.bas:301
+209 poke49154,0:poke53297,0:close15:close4:load"highway",8  ; telnet.bas:303
+210 i=0:a$="":pk=663:e8=8:dl=0:ff$=chr$(255):nu$=chr$(0):tn=0:m=0  ; telnet.bas:306
+211 t=0:he=679:ta=680:bf=52992:cr=0:a=0:sw=-(peek(49155)=0)  ; telnet.bas:307
+212 tb=15:if sw=0 then tb=0  ; telnet.bas:309
+213 dim b(1029):gosub @fsinit:dim tr(255),rv(255),th(255),tl(255)  ; telnet.bas:310
+214 poke808,234:poke650,128:poke53297,0:open15,8,15:poke53297,tb:print "{14}{147}telnet - please wait..."  ; telnet.bas:311
+215 for i=0 to 255:tr(i)=i:rv(i)=i:next  ; telnet.bas:313
+216 for i=65 to 90:tr(i)=i+128:rv(i+128)=i:tr(i+32)=i:rv(i)=i+32:next  ; telnet.bas:314
+217 tr(123)=179:rv(179)=123:tr(124)=221:rv(221)=124:tr(125)=171:rv(171)=125  ; telnet.bas:315
+218 tr(95)=164:rv(164)=95:tr(126)=168:rv(168)=126:tr(96)=39:rv(20)=8  ; telnet.bas:316
+219 gosub @ldfs:cd=peek(49153):sp=49156:gosub @sr:ar$=s$  ; telnet.bas:317
+220 gosub @arg:ho$=a$  ; telnet.bas:318
+221 gosub @arg:po$=a$:if po$="" then po$="23"  ; telnet.bas:319
+222 if sw then gosub @slinit  ; telnet.bas:320
+223 print "f7 = menu (transfers, quit)"  ; telnet.bas:321
+224 if ho$="" then print "no host: talking to the modem":goto @term  ; telnet.bas:322
+225 print "dialing ";ho$;":";po$:s$="atdt"+ho$+":"+po$:gosub @send:co=13:gosub @put  ; telnet.bas:323
+226 goto @term  ; telnet.bas:324
+227 dim ft(63),fp(63),fz(63),nm$(63):ft(0)=1:return  ; lib.bas:11
+228 input#15,e,e$,y,z:return  ; lib.bas:14
+229 poke53297,0:gosub @ldfs0:poke53297,tb:return  ; lib.bas:17
+230 open1,8,2,"0:fs.tab,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:19
+231 close1:open1,8,2,"0:fs.new,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:20
+232 close1:return  ; lib.bas:21
+233 for y=1 to 63:ft(y)=0:next  ; lib.bas:23
+234 input#1,y:if y=0 then close1:return  ; lib.bas:25
+235 input#1,ft(y),fp(y),fz(y),nm$(y):goto @ld2  ; lib.bas:26
+236 poke53297,0:gosub @svfs0:poke53297,tb:return  ; lib.bas:29
+237 print#15,"s0:fs.new":open1,8,2,"0:fs.new,s,w":gosub @dskerr  ; lib.bas:31
+238 if e>19 then print "disk: ";e$:close1:return  ; lib.bas:32
+239 for y=1 to 63  ; lib.bas:33
+240 if ft(y) then print#1,y:print#1,ft(y):print#1,fp(y):print#1,fz(y):print#1,nm$(y)  ; lib.bas:34
+241 next  ; lib.bas:35
+242 print#1,0:close1:gosub @dskerr:if e>19 then print "disk: ";e$:return  ; lib.bas:36
+243 print#15,"s0:fs.tab":print#15,"r0:fs.tab=fs.new":fd=0:return  ; lib.bas:37
+244 nd=-1:for y=1 to 63  ; lib.bas:41
+245 if ft(y) then if fp(y)=pd then if nm$(y)=lf$ then nd=y:y=63  ; lib.bas:42
+246 next:return  ; lib.bas:43
+247 nd=cd:pd=fp(cd):lf$="":z$=""  ; lib.bas:47
+248 if left$(p$,1)="/" then nd=0:pd=0  ; lib.bas:48
+249 if p$="~" or left$(p$,2)="~/" then p$="/home"+mid$(p$,2):nd=0:pd=0  ; lib.bas:49
+250 for z=1 to len(p$)  ; lib.bas:50
+251 y$=mid$(p$,z,1):if y$="/" then gosub @rseg  ; lib.bas:51
+252 if y$<>"/" then z$=z$+y$  ; lib.bas:52
+253 next  ; lib.bas:53
+254 gosub @rseg:return  ; lib.bas:54
+255 if z$="" or z$="." then z$="":return  ; lib.bas:56
+256 if nd<0 then pd=-1:z$="":return  ; lib.bas:57
+257 if z$=".." then nd=fp(nd):pd=fp(nd):lf$="":z$="":return  ; lib.bas:58
+258 if ft(nd)<>1 then nd=-1:pd=-1:z$="":return  ; lib.bas:59
+259 pd=nd:lf$=z$:z$="":goto @child  ; lib.bas:60
+260 p$="/":if n=0 then return  ; lib.bas:64
+261 p$="":y=n  ; lib.bas:65
+262 if len(p$)+len(nm$(y))<250 then p$="/"+nm$(y)+p$  ; lib.bas:67
+263 y=fp(y):if y then @pth1  ; lib.bas:68
+264 return  ; lib.bas:69
+265 dn$="f"+mid$(str$(n),2):return  ; lib.bas:72
+266 nd=-1:if lf$="" then print "bad name":return  ; lib.bas:76
+267 for z=1 to len(lf$):y$=mid$(lf$,z,1)  ; lib.bas:77
+268 if y$="," or y$=":" or y$=chr$(34) or y$="*" then z=999  ; lib.bas:78
+269 next:if z>999 then print "bad name: ";lf$:return  ; lib.bas:79
+270 for y=1 to 63  ; lib.bas:80
+271 if ft(y)=0 then nd=y:y=63  ; lib.bas:81
+272 next  ; lib.bas:82
+273 if nd<0 then print "filesystem full":return  ; lib.bas:83
+274 ft(nd)=ty:fp(nd)=pd:fz(nd)=0:nm$(nd)=lf$:fd=1:return  ; lib.bas:84
+275 if ft(n)=2 and fz(n)>0 then gosub @dn:poke53297,0:print#15,"s0:"+dn$:poke53297,tb  ; lib.bas:88
+276 ft(n)=0:fd=1:return  ; lib.bas:89
+277 poke53297,0:gosub @ropen0:poke53297,tb:return  ; lib.bas:93
+278 ef=0:if fz(n)=0 then ef=1:return  ; lib.bas:95
+279 gosub @dn:open2,8,2,"0:"+dn$+",s,r":gosub @dskerr  ; lib.bas:96
+280 if e>19 then print "disk: ";e$:ef=1  ; lib.bas:97
+281 return  ; lib.bas:98
+282 l$="":hv=0:if ef then return  ; lib.bas:100
+283 hv=1:poke53297,0:gosub @rl1:poke53297,tb:return  ; lib.bas:101
+284 get#2,y$:z=st:if y$=chr$(13) then ef=z:return  ; lib.bas:103
+285 l$=l$+y$:if z then ef=1:return  ; lib.bas:104
+286 if len(l$)<250 then @rl1  ; lib.bas:105
+287 return  ; lib.bas:106
+288 poke53297,0:gosub @wopen0:poke53297,tb:return  ; lib.bas:110
+289 gosub @dn:fd=1  ; lib.bas:112
+290 if ap and fz(n)>0 then open3,8,3,"0:"+dn$+",s,a":goto @wo1  ; lib.bas:113
+291 print#15,"s0:"+dn$:fz(n)=0:open3,8,3,"0:"+dn$+",s,w"  ; lib.bas:114
+292 gosub @dskerr:if e>19 then print "disk: ";e$  ; lib.bas:116
+293 return  ; lib.bas:117
+294 poke53297,0:gosub @wline0:poke53297,tb:return  ; lib.bas:119
+295 print#3,l$;chr$(13);:fz(n)=fz(n)+len(l$)+1:return  ; lib.bas:121
+296 f=fre(0):if f<0 then f=f+65536  ; lib.bas:124
+297 return  ; lib.bas:125
+298 if s$<>"" then for z=1 to len(s$):poke sp,asc(mid$(s$,z,1)):sp=sp+1:next  ; lib.bas:129
+299 poke sp,0:sp=sp+1:return  ; lib.bas:130
+300 s$=""  ; lib.bas:132
+301 z=peek(sp):sp=sp+1:if z then s$=s$+chr$(z):goto @sr1  ; lib.bas:134
+302 return  ; lib.bas:135
+303 poke808,234:poke650,128:gosub @fsinit:tb=15:poke53297,0:open15,8,15:gosub @ldfs  ; lib.bas:139
+304 cd=peek(49153):sp=49156:gosub @sr:ar$=s$:return  ; lib.bas:140
+305 a$=""  ; lib.bas:143
+306 if ar$="" then return  ; lib.bas:145
+307 y$=left$(ar$,1):ar$=mid$(ar$,2):if y$=chr$(31) then return  ; lib.bas:146
+308 a$=a$+y$:goto @ar1  ; lib.bas:147
+309 if fd then gosub @svfs  ; lib.bas:149
+310 poke49154,rc:poke53297,0:close2:close3:close15:poke198,0  ; lib.bas:150
+311 print "loading highway...":load"highway",8  ; lib.bas:151

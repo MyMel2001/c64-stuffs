@@ -1,0 +1,5 @@
+apple
+banana
+Cherry
+date
+elderberry

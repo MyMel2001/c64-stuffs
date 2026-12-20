@@ -1,0 +1,399 @@
+1 goto @main  ; basic.bas:4
+2 if mid$(s$,p,1)=" " then p=p+1:goto @sk  ; basic.bas:8
+3 c$=mid$(s$,p,1):return  ; basic.bas:9
+4 gosub @sk:ok=0:if mid$(s$,p,len(k$))=k$ then p=p+len(k$):ok=1  ; basic.bas:12
+5 return  ; basic.bas:13
+6 gosub @sk:v$="":if c$<"a" or c$>"z" then m$="syntax":return  ; basic.bas:16
+7 v$=c$:p=p+1:c$=mid$(s$,p,1)  ; basic.bas:17
+8 if c$>="0" and c$<="9" then v$=v$+c$:p=p+1:c$=mid$(s$,p,1)  ; basic.bas:18
+9 if c$="$" then v$=v$+c$:p=p+1  ; basic.bas:19
+10 return  ; basic.bas:20
+11 if nv>0 then for i=0 to nv-1:if vn$(i)<>v$ then next:goto @sl2  ; basic.bas:23
+12 if nv>0 then return  ; basic.bas:24
+13 if nv>39 then m$="too many variables":i=0:return  ; basic.bas:26
+14 i=nv:vn$(i)=v$:vv(i)=0:vs$(i)="":nv=nv+1:return  ; basic.bas:27
+15 a=-1:if nr=0 then return  ; basic.bas:30
+16 for i=0 to nr-1  ; basic.bas:31
+17 if an$(i)=v$ then a=i:i=999  ; basic.bas:32
+18 next:return  ; basic.bas:33
+19 e=0:o=0  ; basic.bas:38
+20 if m$<>"" then return  ; basic.bas:40
+21 gosub @sk  ; basic.bas:41
+22 if c$="(" then p=p+1:oc(o)=50:op(o)=0:o=o+1:goto @operand  ; basic.bas:42
+23 if c$="-" then p=p+1:oc(o)=60:op(o)=7:o=o+1:goto @operand  ; basic.bas:43
+24 if c$="+" then p=p+1:goto @operand  ; basic.bas:44
+25 if e>19 or o>19 then m$="formula too complex":return  ; basic.bas:45
+26 k$="not":gosub @kw:if ok then oc(o)=61:op(o)=3:o=o+1:goto @operand  ; basic.bas:46
+27 if c$=chr$(34) then @estr  ; basic.bas:47
+28 if (c$>="0" and c$<="9") or c$="." then @enum  ; basic.bas:48
+29 for f=1 to 12  ; basic.bas:49
+30 if mid$(s$,p,len(kf$(f)))=kf$(f) then p=p+len(kf$(f)):g=f:f=99  ; basic.bas:50
+31 next:if f>99 then k$="(":gosub @kw:oc(o)=100+g:op(o)=0:oa(o)=1:o=o+1:goto @fnchk  ; basic.bas:51
+32 gosub @vname:if m$<>"" then return  ; basic.bas:52
+33 gosub @sk:if c$="(" then gosub @afind:if a<0 then m$="undim'd array":return  ; basic.bas:53
+34 if c$="(" then p=p+1:oc(o)=200+a:op(o)=0:oa(o)=1:o=o+1:goto @operand  ; basic.bas:54
+35 gosub @slot:if right$(v$,1)="$" then et(e)=1:es$(e)=vs$(i):e=e+1:goto @operator  ; basic.bas:55
+36 et(e)=0:en(e)=vv(i):e=e+1:goto @operator  ; basic.bas:56
+37 if ok=0 then m$="syntax":return  ; basic.bas:58
+38 goto @operand  ; basic.bas:59
+39 p=p+1:h$=""  ; basic.bas:61
+40 c$=mid$(s$,p,1):p=p+1:if c$<>chr$(34) and c$<>"" then h$=h$+c$:goto @es1  ; basic.bas:63
+41 et(e)=1:es$(e)=h$:e=e+1:goto @operator  ; basic.bas:64
+42 h$=""  ; basic.bas:66
+43 c$=mid$(s$,p,1):if (c$>="0" and c$<="9") or c$="." then h$=h$+c$:p=p+1:goto @en1  ; basic.bas:68
+44 et(e)=0:en(e)=val(h$):e=e+1  ; basic.bas:69
+45 if m$<>"" then return  ; basic.bas:71
+46 gosub @sk  ; basic.bas:72
+47 if c$=")" then @close  ; basic.bas:73
+48 if c$="," then @comma  ; basic.bas:74
+49 q=0:pr=0  ; basic.bas:75
+50 if c$="+" then q=1:pr=5  ; basic.bas:76
+51 if c$="-" then q=2:pr=5  ; basic.bas:77
+52 if c$="*" then q=3:pr=6  ; basic.bas:78
+53 if c$="/" then q=4:pr=6  ; basic.bas:79
+54 if c$="{94}" then q=5:pr=8  ; basic.bas:80
+55 if c$="=" then q=6:pr=4  ; basic.bas:81
+56 if c$="<" then q=7:pr=4  ; basic.bas:82
+57 if c$=">" then q=8:pr=4  ; basic.bas:83
+58 if q then p=p+1:goto @cmp2  ; basic.bas:84
+59 k$="and":gosub @kw:if ok then q=12:pr=2:goto @oppush  ; basic.bas:85
+60 k$="or":gosub @kw:if ok then q=13:pr=1:goto @oppush  ; basic.bas:86
+61 goto @finish  ; basic.bas:87
+62 c$=mid$(s$,p,1)  ; basic.bas:89
+63 if q=7 and c$=">" then q=9:p=p+1  ; basic.bas:90
+64 if q=7 and c$="=" then q=10:p=p+1  ; basic.bas:91
+65 if q=8 and c$="=" then q=11:p=p+1  ; basic.bas:92
+66 if o>0 then if op(o-1)>=pr then gosub @apply:goto @oppush  ; basic.bas:94
+67 oc(o)=q:op(o)=pr:o=o+1:goto @operand  ; basic.bas:95
+68 if o>0 then if op(o-1)>0 then gosub @apply:goto @unwind  ; basic.bas:97
+69 return  ; basic.bas:98
+70 gosub @unwind:if m$<>"" then return  ; basic.bas:100
+71 if o=0 then @finish  ; basic.bas:101
+72 p=p+1:o=o-1:if oc(o)=50 then @operator  ; basic.bas:102
+73 if oc(o)>=200 then a=oc(o)-200:gosub @index:if m$="" then en(e-1)=av(x):et(e-1)=0  ; basic.bas:103
+74 if oc(o)>=200 then @operator  ; basic.bas:104
+75 gosub @func:goto @operator  ; basic.bas:105
+76 gosub @unwind:if o=0 then @finish  ; basic.bas:107
+77 if oc(o-1)<100 then m$="syntax":return  ; basic.bas:108
+78 oa(o-1)=oa(o-1)+1:p=p+1:goto @operand  ; basic.bas:109
+79 gosub @unwind:if o>0 then m$="missing )":return  ; basic.bas:111
+80 if m$<>"" then return  ; basic.bas:112
+81 e=e-1:rt=et(e):rn=en(e):r$="":if rt=1 then r$=es$(e)  ; basic.bas:113
+82 return  ; basic.bas:114
+83 x=int(en(e-1)):if x<0 or x>az(a) then m$="bad subscript":return  ; basic.bas:117
+84 x=x+ab(a):return  ; basic.bas:118
+85 o=o-1:u=oc(o):if u=60 then en(e-1)=-en(e-1):return  ; basic.bas:121
+86 if u=61 then en(e-1)=not en(e-1):return  ; basic.bas:122
+87 e=e-1:l=e-1  ; basic.bas:123
+88 if et(l)<>et(e) then m$="type mismatch":return  ; basic.bas:124
+89 if et(l)=1 then @apstr  ; basic.bas:125
+90 if u=1 then en(l)=en(l)+en(e)  ; basic.bas:126
+91 if u=2 then en(l)=en(l)-en(e)  ; basic.bas:127
+92 if u=3 then en(l)=en(l)*en(e)  ; basic.bas:128
+93 if u=4 then if en(e)=0 then m$="division by zero":return  ; basic.bas:129
+94 if u=4 then en(l)=en(l)/en(e)  ; basic.bas:130
+95 if u=5 then en(l)=en(l)^en(e)  ; basic.bas:131
+96 if u=6 then en(l)=(en(l)=en(e))  ; basic.bas:132
+97 if u=7 then en(l)=(en(l)<en(e))  ; basic.bas:133
+98 if u=8 then en(l)=(en(l)>en(e))  ; basic.bas:134
+99 if u=9 then en(l)=(en(l)<>en(e))  ; basic.bas:135
+100 if u=10 then en(l)=(en(l)<=en(e))  ; basic.bas:136
+101 if u=11 then en(l)=(en(l)>=en(e))  ; basic.bas:137
+102 if u=12 then en(l)=en(l) and en(e)  ; basic.bas:138
+103 if u=13 then en(l)=en(l) or en(e)  ; basic.bas:139
+104 return  ; basic.bas:140
+105 if u=1 then if len(es$(l))+len(es$(e))>255 then m$="string too long":return  ; basic.bas:142
+106 if u=1 then es$(l)=es$(l)+es$(e):return  ; basic.bas:143
+107 x$=es$(l):y$=es$(e):et(l)=0  ; basic.bas:144
+108 if u=6 then en(l)=(x$=y$):return  ; basic.bas:145
+109 if u=7 then en(l)=(x$<y$):return  ; basic.bas:146
+110 if u=8 then en(l)=(x$>y$):return  ; basic.bas:147
+111 if u=9 then en(l)=(x$<>y$):return  ; basic.bas:148
+112 if u=10 then en(l)=(x$<=y$):return  ; basic.bas:149
+113 if u=11 then en(l)=(x$>=y$):return  ; basic.bas:150
+114 m$="type mismatch":return  ; basic.bas:151
+115 g=oc(o)-100:c=oa(o):b=e-c:e=b+1:x$=es$(b):x=en(b):y=0:z=255  ; basic.bas:154
+116 if c>1 then y=en(b+1)  ; basic.bas:155
+117 if c>2 then z=en(b+2)  ; basic.bas:156
+118 if g<6 then et(b)=1:if y<0 or y>255 or z<0 or z>255 then m$="illegal quantity":return  ; basic.bas:157
+119 if g=1 then es$(b)=left$(x$,y)  ; basic.bas:158
+120 if g=2 then es$(b)=right$(x$,y)  ; basic.bas:159
+121 if g=3 then if y<1 then m$="illegal quantity":return  ; basic.bas:160
+122 if g=3 then es$(b)=mid$(x$,y,z)  ; basic.bas:161
+123 if g=4 then es$(b)=chr$(x and 255)  ; basic.bas:162
+124 if g=5 then es$(b)=str$(x)  ; basic.bas:163
+125 if g<6 then return  ; basic.bas:164
+126 et(b)=0  ; basic.bas:165
+127 if g=6 then en(b)=asc(x$+chr$(0))  ; basic.bas:166
+128 if g=7 then en(b)=val(x$)  ; basic.bas:167
+129 if g=8 then en(b)=len(x$)  ; basic.bas:168
+130 if g=9 then en(b)=int(x)  ; basic.bas:169
+131 if g=10 then en(b)=abs(x)  ; basic.bas:170
+132 if g=11 then en(b)=rnd(1)  ; basic.bas:171
+133 if g=12 then if x<0 then m$="illegal quantity":return  ; basic.bas:172
+134 if g=12 then en(b)=sqr(x)  ; basic.bas:173
+135 return  ; basic.bas:174
+136 gosub @eval:if m$="" and rt=1 then m$="type mismatch"  ; basic.bas:176
+137 return  ; basic.bas:177
+138 gosub @sk:if c$="" or c$=":" then return  ; basic.bas:181
+139 k$="print":gosub @kw:if ok then @xprint  ; basic.bas:182
+140 if c$="?" then p=p+1:goto @xprint  ; basic.bas:183
+141 k$="if":gosub @kw:if ok then @xif  ; basic.bas:184
+142 k$="goto":gosub @kw:if ok then @xgoto  ; basic.bas:185
+143 k$="gosub":gosub @kw:if ok then @xgosub  ; basic.bas:186
+144 k$="return":gosub @kw:if ok then @xreturn  ; basic.bas:187
+145 k$="for":gosub @kw:if ok then @xfor  ; basic.bas:188
+146 k$="next":gosub @kw:if ok then @xnext  ; basic.bas:189
+147 k$="input":gosub @kw:if ok then @xinput  ; basic.bas:190
+148 k$="dim":gosub @kw:if ok then @xdim  ; basic.bas:191
+149 k$="rem":gosub @kw:if ok then p=len(s$)+1:return  ; basic.bas:192
+150 k$="end":gosub @kw:if ok then hl=1:return  ; basic.bas:193
+151 k$="stop":gosub @kw:if ok then hl=1:return  ; basic.bas:194
+152 k$="cls":gosub @kw:if ok then print "{147}";:return  ; basic.bas:195
+153 k$="let":gosub @kw  ; basic.bas:196
+154 gosub @vname:if m$<>"" then return  ; basic.bas:198
+155 a=-1:gosub @sk:if c$<>"(" then @let2  ; basic.bas:199
+156 gosub @afind:if a<0 then m$="undim'd array":return  ; basic.bas:200
+157 p=p+1:ta=a:gosub @num:if m$<>"" then return  ; basic.bas:201
+158 a=ta:e=1:en(0)=rn:gosub @index:if m$<>"" then return  ; basic.bas:202
+159 ix=x:k$=")":gosub @kw:if ok=0 then m$="syntax":return  ; basic.bas:203
+160 k$="=":gosub @kw:if ok=0 then m$="syntax":return  ; basic.bas:205
+161 w$=v$:tx=ix:ta=a:gosub @eval:if m$<>"" then return  ; basic.bas:206
+162 if ta>=0 then if rt then m$="type mismatch":return  ; basic.bas:207
+163 if ta>=0 then av(tx)=rn:return  ; basic.bas:208
+164 v$=w$:if (right$(v$,1)="$")<>(rt=1) then m$="type mismatch":return  ; basic.bas:209
+165 gosub @slot:vv(i)=rn:vs$(i)=r$:return  ; basic.bas:210
+166 nf=1  ; basic.bas:212
+167 gosub @sk:if c$="" or c$=":" then @pr9  ; basic.bas:214
+168 if c$=";" then p=p+1:nf=0:goto @pr1  ; basic.bas:215
+169 if c$="," then p=p+1:nf=0:print "     ";:goto @pr1  ; basic.bas:216
+170 gosub @eval:if m$<>"" then return  ; basic.bas:217
+171 nf=1:if rt then print r$;:poke212,0:goto @pr1  ; basic.bas:218
+172 print rn;:goto @pr1  ; basic.bas:219
+173 if nf then print  ; basic.bas:221
+174 return  ; basic.bas:222
+175 gosub @num:if m$<>"" then return  ; basic.bas:224
+176 k$="then":gosub @kw:if ok=0 then k$="goto":gosub @kw:if ok=0 then m$="syntax":return  ; basic.bas:225
+177 if rn=0 then p=len(s$)+1:return  ; basic.bas:226
+178 gosub @sk:if c$>="0" and c$<="9" then @xgoto  ; basic.bas:227
+179 jp=1:return  ; basic.bas:228
+180 gosub @sk:h$=""  ; basic.bas:230
+181 c$=mid$(s$,p,1):if c$>="0" and c$<="9" then h$=h$+c$:p=p+1:goto @ln1  ; basic.bas:232
+182 return  ; basic.bas:233
+183 x=-1:v=val(h$):if pl=0 then @se9  ; basic.bas:236
+184 for i=0 to pl-1  ; basic.bas:237
+185 if ln(i)=v then x=i:i=999  ; basic.bas:238
+186 next  ; basic.bas:239
+187 if x<0 or h$="" then m$="undef'd statement"  ; basic.bas:241
+188 return  ; basic.bas:242
+189 gosub @lineno:gosub @seek:if m$<>"" then return  ; basic.bas:244
+190 li=x:s$=pg$(li):p=1:jp=1:return  ; basic.bas:245
+191 gosub @lineno:gosub @seek:if m$<>"" then return  ; basic.bas:247
+192 if gs>14 then m$="out of memory":return  ; basic.bas:248
+193 gl(gs)=li:gp(gs)=p:gs=gs+1:li=x:s$=pg$(li):p=1:jp=1:return  ; basic.bas:249
+194 if gs=0 then m$="return without gosub":return  ; basic.bas:251
+195 gs=gs-1:li=gl(gs):p=gp(gs):goto @goback  ; basic.bas:252
+196 if li<0 then s$=dl$:return  ; basic.bas:254
+197 s$=pg$(li):return  ; basic.bas:255
+198 gosub @vname:if m$<>"" then return  ; basic.bas:257
+199 k$="=":gosub @kw:if ok=0 then m$="syntax":return  ; basic.bas:258
+200 w$=v$:gosub @num:if m$<>"" then return  ; basic.bas:259
+201 v$=w$:gosub @slot:vv(i)=rn:fi=i  ; basic.bas:260
+202 k$="to":gosub @kw:if ok=0 then m$="syntax":return  ; basic.bas:261
+203 gosub @num:if m$<>"" then return  ; basic.bas:262
+204 tl=rn:sk=1:k$="step":gosub @kw:if ok then gosub @num:sk=rn  ; basic.bas:263
+205 if fs>0 then for i=0 to fs-1:if fv(i)=fi then fs=i:i=999  ; basic.bas:264
+206 if fs>0 then next  ; basic.bas:265
+207 if fs>7 then m$="out of memory":return  ; basic.bas:266
+208 fv(fs)=fi:lm(fs)=tl:fk(fs)=sk:fl(fs)=li:fq(fs)=p:fs=fs+1:return  ; basic.bas:267
+209 gosub @sk:if fs=0 then m$="next without for":return  ; basic.bas:269
+210 if c$<"a" or c$>"z" then @nx2  ; basic.bas:270
+211 gosub @vname:gosub @slot  ; basic.bas:271
+212 if fs>0 then if fv(fs-1)<>i then fs=fs-1:goto @nx1  ; basic.bas:273
+213 if fs=0 then m$="next without for":return  ; basic.bas:274
+214 f=fs-1:i=fv(f):vv(i)=vv(i)+fk(f)  ; basic.bas:276
+215 if (fk(f)>=0 and vv(i)>lm(f)) or (fk(f)<0 and vv(i)<lm(f)) then fs=f:return  ; basic.bas:277
+216 li=fl(f):p=fq(f):jp=1:goto @goback  ; basic.bas:278
+217 gosub @sk:if c$<>chr$(34) then @in5  ; basic.bas:280
+218 p=p+1  ; basic.bas:281
+219 c$=mid$(s$,p,1):p=p+1:if c$<>chr$(34) and c$<>"" then print c$;:goto @in4  ; basic.bas:283
+220 k$=";":gosub @kw  ; basic.bas:284
+221 gosub @vname:if m$<>"" then return  ; basic.bas:286
+222 print "? ";:gosub @inln:if br then hl=1:return  ; basic.bas:287
+223 gosub @slot:if right$(v$,1)="$" then vs$(i)=l$:return  ; basic.bas:288
+224 vv(i)=val(l$):return  ; basic.bas:289
+225 gosub @vname:if m$<>"" then return  ; basic.bas:291
+226 if right$(v$,1)="$" then m$="no string arrays":return  ; basic.bas:292
+227 k$="(":gosub @kw:if ok=0 then m$="syntax":return  ; basic.bas:293
+228 w$=v$:gosub @num:if m$<>"" then return  ; basic.bas:294
+229 k$=")":gosub @kw:v$=w$:gosub @afind:if a>=0 then m$="redim'd array":return  ; basic.bas:295
+230 if nr>5 or au+rn+1>100 or rn<0 then m$="out of memory":return  ; basic.bas:296
+231 an$(nr)=v$:ab(nr)=au:az(nr)=int(rn):nr=nr+1  ; basic.bas:297
+232 for i=au to au+int(rn):av(i)=0:next:au=au+int(rn)+1  ; basic.bas:298
+233 gosub @sk:if c$="," then p=p+1:goto @xdim  ; basic.bas:299
+234 return  ; basic.bas:300
+235 hl=0:br=0:m$=""  ; basic.bas:305
+236 if peek(198) then if peek(631)=3 then poke198,0:print "break";:goto @where  ; basic.bas:307
+237 jp=0:gosub @stmt:if m$<>"" then print "?";m$;" error";:goto @where  ; basic.bas:308
+238 if hl then return  ; basic.bas:309
+239 if jp then @go1  ; basic.bas:310
+240 gosub @sk:if c$=":" then p=p+1:goto @go1  ; basic.bas:311
+241 if c$<>"" then m$="syntax":print "?";m$;" error";:goto @where  ; basic.bas:312
+242 if li<0 then return  ; basic.bas:313
+243 li=li+1:if li>=pl then return  ; basic.bas:314
+244 s$=pg$(li):p=1:goto @go1  ; basic.bas:315
+245 if li>=0 then print " in";ln(li);  ; basic.bas:317
+246 print:return  ; basic.bas:318
+247 nv=0:nr=0:au=0:gs=0:fs=0:return  ; basic.bas:320
+248 gosub @clear:if pl=0 then return  ; basic.bas:322
+249 li=0:s$=pg$(0):p=1:goto @go  ; basic.bas:323
+250 x=0:if pl=0 then @st2  ; basic.bas:326
+251 if x<pl then if ln(x)<v then x=x+1:goto @st1  ; basic.bas:328
+252 ok=0:if x<pl then if ln(x)=v then ok=1  ; basic.bas:330
+253 if t$="" then @del  ; basic.bas:331
+254 if ok then pg$(x)=t$:return  ; basic.bas:332
+255 if pl>99 then print "?program too big":return  ; basic.bas:333
+256 if pl>x then for i=pl to x+1 step -1:ln(i)=ln(i-1):pg$(i)=pg$(i-1):next  ; basic.bas:334
+257 ln(x)=v:pg$(x)=t$:pl=pl+1:return  ; basic.bas:335
+258 if ok=0 then return  ; basic.bas:337
+259 if x<pl-1 then for i=x to pl-2:ln(i)=ln(i+1):pg$(i)=pg$(i+1):next  ; basic.bas:338
+260 pl=pl-1:return  ; basic.bas:339
+261 s$=l$:p=1:gosub @lineno:ok=0:if h$="" then return  ; basic.bas:342
+262 v=val(h$):gosub @sk:t$=mid$(s$,p):ok=1:return  ; basic.bas:343
+263 p$=f$:gosub @resolve:if nd<1 then print "?file not found":return  ; basic.bas:345
+264 if ft(nd)<>2 then print "?not a file":return  ; basic.bas:346
+265 pl=0:n=nd:gosub @ropen  ; basic.bas:347
+266 gosub @rline:if hv then gosub @split:gosub @lo2:goto @lo1  ; basic.bas:349
+267 poke53297,0:close2:poke53297,tb:return  ; basic.bas:350
+268 if ok then gosub @store  ; basic.bas:352
+269 return  ; basic.bas:353
+270 p$=f$:gosub @resolve:if nd<0 and pd>=0 then ty=2:gosub @mknode  ; basic.bas:355
+271 if nd<1 then print "?cannot save":return  ; basic.bas:356
+272 if ft(nd)<>2 then print "?is a folder":return  ; basic.bas:357
+273 n=nd:ap=0:gosub @wopen  ; basic.bas:358
+274 if pl>0 then for q=0 to pl-1:l$=mid$(str$(ln(q)),2)+" "+pg$(q):gosub @wline:next  ; basic.bas:359
+275 poke53297,0:close3:poke53297,tb:gosub @svfs:print "saved":return  ; basic.bas:360
+276 gosub @sk:if c$=chr$(34) then p=p+1  ; basic.bas:363
+277 f$=mid$(s$,p):if right$(f$,1)=chr$(34) then f$=left$(f$,len(f$)-1)  ; basic.bas:364
+278 return  ; basic.bas:365
+279 l$="":br=0  ; basic.bas:367
+280 print "{18} {146}{157}";  ; basic.bas:369
+281 get k$:if k$="" then @il2  ; basic.bas:371
+282 k=asc(k$):print " {157}";  ; basic.bas:372
+283 if k=13 then print:return  ; basic.bas:373
+284 if k=20 then if l$<>"" then l$=left$(l$,len(l$)-1):print "{157} {157}";  ; basic.bas:374
+285 if k=20 then @il1  ; basic.bas:375
+286 if k=3 then br=1:l$="":print:return  ; basic.bas:376
+287 if k<32 or (k>127 and k<160) then @il1  ; basic.bas:377
+288 if len(l$)<120 then l$=l$+k$:print k$;:poke212,0  ; basic.bas:378
+289 goto @il1  ; basic.bas:379
+290 gosub @appinit:print "{14}";  ; basic.bas:382
+291 dim ln(99),pg$(99),vn$(39),vv(39),vs$(39),an$(5),ab(5),az(5),av(100)  ; basic.bas:383
+292 dim et(20),en(20),es$(20),oc(20),op(20),oa(20),kf$(12),gl(15),gp(15)  ; basic.bas:384
+293 dim fv(8),lm(8),fk(8),fl(8),fq(8)  ; basic.bas:385
+294 goto @start  ; basic.bas:386
+295 for i=1 to 12:read kf$(i):next  ; basic.bas:389
+296 data "left$","right$","mid$","chr$","str$","asc","val","len","int","abs","rnd","sqr"  ; basic.bas:390
+297 goto @begin  ; basic.bas:391
+298 gosub @arg:if a$="-f" then gosub @arg:f$=a$:gosub @load:gosub @run:goto @appexit  ; basic.bas:393
+299 print "comix basic - sandboxed":print "bye to leave"  ; basic.bas:394
+300 if peek(211) then print  ; basic.bas:396
+301 print "ready.":li=-1  ; basic.bas:397
+302 gosub @inln:if l$="" then @rep1  ; basic.bas:399
+303 gosub @split:if ok then gosub @store:goto @rep1  ; basic.bas:400
+304 s$=l$:p=1:li=-1  ; basic.bas:401
+305 k$="bye":gosub @kw:if ok then rc=0:goto @appexit  ; basic.bas:402
+306 k$="exit":gosub @kw:if ok then rc=0:goto @appexit  ; basic.bas:403
+307 k$="run":gosub @kw:if ok then gosub @run:goto @rep  ; basic.bas:404
+308 k$="new":gosub @kw:if ok then pl=0:gosub @clear:goto @rep  ; basic.bas:405
+309 k$="list":gosub @kw:if ok then @list  ; basic.bas:406
+310 k$="load":gosub @kw:if ok then gosub @fname:gosub @load:goto @rep  ; basic.bas:407
+311 k$="save":gosub @kw:if ok then gosub @fname:gosub @save:goto @rep  ; basic.bas:408
+312 s$=l$:dl$=l$:p=1:li=-1:gosub @go:goto @rep  ; basic.bas:409
+313 if pl>0 then for q=0 to pl-1:print mid$(str$(ln(q)),2);" ";pg$(q):poke212,0:if peek(631)<>3 or peek(198)=0 then next  ; basic.bas:411
+314 goto @rep  ; basic.bas:412
+315 dim ft(63),fp(63),fz(63),nm$(63):ft(0)=1:return  ; lib.bas:11
+316 input#15,e,e$,y,z:return  ; lib.bas:14
+317 poke53297,0:gosub @ldfs0:poke53297,tb:return  ; lib.bas:17
+318 open1,8,2,"0:fs.tab,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:19
+319 close1:open1,8,2,"0:fs.new,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:20
+320 close1:return  ; lib.bas:21
+321 for y=1 to 63:ft(y)=0:next  ; lib.bas:23
+322 input#1,y:if y=0 then close1:return  ; lib.bas:25
+323 input#1,ft(y),fp(y),fz(y),nm$(y):goto @ld2  ; lib.bas:26
+324 poke53297,0:gosub @svfs0:poke53297,tb:return  ; lib.bas:29
+325 print#15,"s0:fs.new":open1,8,2,"0:fs.new,s,w":gosub @dskerr  ; lib.bas:31
+326 if e>19 then print "disk: ";e$:close1:return  ; lib.bas:32
+327 for y=1 to 63  ; lib.bas:33
+328 if ft(y) then print#1,y:print#1,ft(y):print#1,fp(y):print#1,fz(y):print#1,nm$(y)  ; lib.bas:34
+329 next  ; lib.bas:35
+330 print#1,0:close1:gosub @dskerr:if e>19 then print "disk: ";e$:return  ; lib.bas:36
+331 print#15,"s0:fs.tab":print#15,"r0:fs.tab=fs.new":fd=0:return  ; lib.bas:37
+332 nd=-1:for y=1 to 63  ; lib.bas:41
+333 if ft(y) then if fp(y)=pd then if nm$(y)=lf$ then nd=y:y=63  ; lib.bas:42
+334 next:return  ; lib.bas:43
+335 nd=cd:pd=fp(cd):lf$="":z$=""  ; lib.bas:47
+336 if left$(p$,1)="/" then nd=0:pd=0  ; lib.bas:48
+337 if p$="~" or left$(p$,2)="~/" then p$="/home"+mid$(p$,2):nd=0:pd=0  ; lib.bas:49
+338 for z=1 to len(p$)  ; lib.bas:50
+339 y$=mid$(p$,z,1):if y$="/" then gosub @rseg  ; lib.bas:51
+340 if y$<>"/" then z$=z$+y$  ; lib.bas:52
+341 next  ; lib.bas:53
+342 gosub @rseg:return  ; lib.bas:54
+343 if z$="" or z$="." then z$="":return  ; lib.bas:56
+344 if nd<0 then pd=-1:z$="":return  ; lib.bas:57
+345 if z$=".." then nd=fp(nd):pd=fp(nd):lf$="":z$="":return  ; lib.bas:58
+346 if ft(nd)<>1 then nd=-1:pd=-1:z$="":return  ; lib.bas:59
+347 pd=nd:lf$=z$:z$="":goto @child  ; lib.bas:60
+348 p$="/":if n=0 then return  ; lib.bas:64
+349 p$="":y=n  ; lib.bas:65
+350 if len(p$)+len(nm$(y))<250 then p$="/"+nm$(y)+p$  ; lib.bas:67
+351 y=fp(y):if y then @pth1  ; lib.bas:68
+352 return  ; lib.bas:69
+353 dn$="f"+mid$(str$(n),2):return  ; lib.bas:72
+354 nd=-1:if lf$="" then print "bad name":return  ; lib.bas:76
+355 for z=1 to len(lf$):y$=mid$(lf$,z,1)  ; lib.bas:77
+356 if y$="," or y$=":" or y$=chr$(34) or y$="*" then z=999  ; lib.bas:78
+357 next:if z>999 then print "bad name: ";lf$:return  ; lib.bas:79
+358 for y=1 to 63  ; lib.bas:80
+359 if ft(y)=0 then nd=y:y=63  ; lib.bas:81
+360 next  ; lib.bas:82
+361 if nd<0 then print "filesystem full":return  ; lib.bas:83
+362 ft(nd)=ty:fp(nd)=pd:fz(nd)=0:nm$(nd)=lf$:fd=1:return  ; lib.bas:84
+363 if ft(n)=2 and fz(n)>0 then gosub @dn:poke53297,0:print#15,"s0:"+dn$:poke53297,tb  ; lib.bas:88
+364 ft(n)=0:fd=1:return  ; lib.bas:89
+365 poke53297,0:gosub @ropen0:poke53297,tb:return  ; lib.bas:93
+366 ef=0:if fz(n)=0 then ef=1:return  ; lib.bas:95
+367 gosub @dn:open2,8,2,"0:"+dn$+",s,r":gosub @dskerr  ; lib.bas:96
+368 if e>19 then print "disk: ";e$:ef=1  ; lib.bas:97
+369 return  ; lib.bas:98
+370 l$="":hv=0:if ef then return  ; lib.bas:100
+371 hv=1:poke53297,0:gosub @rl1:poke53297,tb:return  ; lib.bas:101
+372 get#2,y$:z=st:if y$=chr$(13) then ef=z:return  ; lib.bas:103
+373 l$=l$+y$:if z then ef=1:return  ; lib.bas:104
+374 if len(l$)<250 then @rl1  ; lib.bas:105
+375 return  ; lib.bas:106
+376 poke53297,0:gosub @wopen0:poke53297,tb:return  ; lib.bas:110
+377 gosub @dn:fd=1  ; lib.bas:112
+378 if ap and fz(n)>0 then open3,8,3,"0:"+dn$+",s,a":goto @wo1  ; lib.bas:113
+379 print#15,"s0:"+dn$:fz(n)=0:open3,8,3,"0:"+dn$+",s,w"  ; lib.bas:114
+380 gosub @dskerr:if e>19 then print "disk: ";e$  ; lib.bas:116
+381 return  ; lib.bas:117
+382 poke53297,0:gosub @wline0:poke53297,tb:return  ; lib.bas:119
+383 print#3,l$;chr$(13);:fz(n)=fz(n)+len(l$)+1:return  ; lib.bas:121
+384 f=fre(0):if f<0 then f=f+65536  ; lib.bas:124
+385 return  ; lib.bas:125
+386 if s$<>"" then for z=1 to len(s$):poke sp,asc(mid$(s$,z,1)):sp=sp+1:next  ; lib.bas:129
+387 poke sp,0:sp=sp+1:return  ; lib.bas:130
+388 s$=""  ; lib.bas:132
+389 z=peek(sp):sp=sp+1:if z then s$=s$+chr$(z):goto @sr1  ; lib.bas:134
+390 return  ; lib.bas:135
+391 poke808,234:poke650,128:gosub @fsinit:tb=15:poke53297,0:open15,8,15:gosub @ldfs  ; lib.bas:139
+392 cd=peek(49153):sp=49156:gosub @sr:ar$=s$:return  ; lib.bas:140
+393 a$=""  ; lib.bas:143
+394 if ar$="" then return  ; lib.bas:145
+395 y$=left$(ar$,1):ar$=mid$(ar$,2):if y$=chr$(31) then return  ; lib.bas:146
+396 a$=a$+y$:goto @ar1  ; lib.bas:147
+397 if fd then gosub @svfs  ; lib.bas:149
+398 poke49154,rc:poke53297,0:close2:close3:close15:poke198,0  ; lib.bas:150
+399 print "loading highway...":load"highway",8  ; lib.bas:151

@@ -1,0 +1,866 @@
+1 goto @main  ; highway.bas:2
+2 if om=0 then print l$:return  ; highway.bas:7
+3 if oc>119 then if oc=120 then print "highway: pipe full":oc=121  ; highway.bas:8
+4 if oc>119 then return  ; highway.bas:9
+5 if (oc and 15)=15 then gosub @fmem:if f<1500 then print "highway: pipe: out of memory":oc=121:return  ; highway.bas:10
+6 if len(pl$)+len(l$)>255 then l$=left$(l$,255-len(pl$))  ; highway.bas:11
+7 ob$(oc)=pl$+l$:oc=oc+1:pl$="":return  ; highway.bas:12
+8 if om=0 then print l$;:return  ; highway.bas:15
+9 if len(pl$)+len(l$)<256 then pl$=pl$+l$  ; highway.bas:16
+10 return  ; highway.bas:17
+11 print cm$;": ";m$:rc=1:return  ; highway.bas:19
+12 if fi then goto @ropen  ; highway.bas:24
+13 ii=0:return  ; highway.bas:25
+14 if fi then goto @rline  ; highway.bas:27
+15 hv=0:if ii<ic then l$=ib$(ii):ii=ii+1:hv=1  ; highway.bas:28
+16 return  ; highway.bas:29
+17 g$="":qc$="":i=1  ; highway.bas:34
+18 if i>len(c$) then o=0:goto @add  ; highway.bas:36
+19 k$=mid$(c$,i,1):i=i+1:if qc$="" then @sp2  ; highway.bas:37
+20 g$=g$+k$:if k$=qc$ then qc$=""  ; highway.bas:38
+21 goto @sp1  ; highway.bas:39
+22 if k$="'" or k$=chr$(34) then qc$=k$:g$=g$+k$:goto @sp1  ; highway.bas:41
+23 if k$="#" then if g$="" or right$(g$,1)=" " then o=0:i=len(c$)+1:goto @add  ; highway.bas:42
+24 j$=mid$(c$,i,1):o=-1  ; highway.bas:43
+25 if k$=";" then o=0  ; highway.bas:44
+26 if k$="&" then o=3:if j$="&" then o=1:i=i+1  ; highway.bas:45
+27 if k$="{221}" or k$="{125}" or k$="{124}" then if j$=k$ then o=2:i=i+1  ; highway.bas:46
+28 if o<0 then g$=g$+k$:goto @sp1  ; highway.bas:47
+29 gosub @add:goto @sp1  ; highway.bas:48
+30 if left$(g$,1)=" " then g$=mid$(g$,2):goto @add  ; highway.bas:50
+31 if right$(g$,1)=" " then g$=left$(g$,len(g$)-1):goto @ad1  ; highway.bas:52
+32 j$=left$(g$,5)  ; highway.bas:53
+33 if j$="then " or j$="else " then h$=g$:g$=left$(g$,4):gosub @put:g$=mid$(h$,6):goto @add  ; highway.bas:54
+34 if left$(g$,3)="do " then h$=g$:g$="do":gosub @put:g$=mid$(h$,4):goto @add  ; highway.bas:55
+35 if g$="" then @adx  ; highway.bas:56
+36 qo=o:gosub @put2  ; highway.bas:57
+37 g$="":if i>len(c$) then return  ; highway.bas:59
+38 goto @sp1  ; highway.bas:60
+39 qo=0  ; highway.bas:62
+40 if np>59 then print "highway: script too long":return  ; highway.bas:64
+41 q$(np)=g$:qo(np)=qo:np=np+1:return  ; highway.bas:65
+42 h$=q$(j):for x=1 to len(h$)  ; highway.bas:70
+43 if mid$(h$,x,1)=" " then h$=left$(h$,x-1):x=999  ; highway.bas:71
+44 next:return  ; highway.bas:72
+45 if pc>=np then return  ; highway.bas:75
+46 if peek(198) then if peek(631)=3 then poke198,0:print "^c":pc=np:fs=0:rc=130:return  ; highway.bas:76
+47 o=0:if pc>0 then o=qo(pc-1)  ; highway.bas:77
+48 if (o=1 and rc<>0) or (o=2 and rc=0) then pc=pc+1:goto @exec  ; highway.bas:78
+49 if o=1 or o=2 then @ex1  ; highway.bas:79
+50 j=pc  ; highway.bas:80
+51 if j<np-1 then if qo(j)=1 or qo(j)=2 then j=j+1:goto @bg1  ; highway.bas:82
+52 if qo(j)<>3 then @ex1  ; highway.bas:83
+53 g$=q$(pc)  ; highway.bas:84
+54 if pc>=j then gosub @spawn:pc=pc+1:goto @exec  ; highway.bas:86
+55 o$=" && ":if qo(pc)=2 then o$=" {221}{221} "  ; highway.bas:87
+56 pc=pc+1:if len(g$)+len(q$(pc))<250 then g$=g$+o$+q$(pc)  ; highway.bas:88
+57 goto @bg2  ; highway.bas:89
+58 j=pc:gosub @word1  ; highway.bas:91
+59 if h$="then" then @exthen  ; highway.bas:92
+60 if h$="fi" then pc=pc+1:goto @exec  ; highway.bas:93
+61 if h$="else" then sm=0:gosub @skip:pc=pc+1:goto @exec  ; highway.bas:94
+62 if h$="do" then @exdo  ; highway.bas:95
+63 if h$="done" then @exdone  ; highway.bas:96
+64 if h$="for" then gosub @exfor:pc=pc+1:goto @exec  ; highway.bas:97
+65 c$=q$(pc)  ; highway.bas:98
+66 if h$="if" then c$=mid$(c$,4)  ; highway.bas:99
+67 if h$="while" then c$=mid$(c$,7)  ; highway.bas:100
+68 gosub @pipeline:pc=pc+1:goto @exec  ; highway.bas:101
+69 if rc<>0 then sm=1:gosub @skip:rc=0  ; highway.bas:103
+70 pc=pc+1:goto @exec  ; highway.bas:104
+71 if pc>0 then if left$(q$(pc-1),6)="while " then if rc<>0 then sm=0:gosub @skip:rc=0  ; highway.bas:106
+72 pc=pc+1:goto @exec  ; highway.bas:107
+73 dp=0:j=pc  ; highway.bas:109
+74 j=j-1:if j<0 then print "highway: stray done":pc=np:return  ; highway.bas:111
+75 gosub @word1:if h$="done" then dp=dp+1  ; highway.bas:112
+76 if h$<>"for" and h$<>"while" then @dn1  ; highway.bas:113
+77 if dp>0 then dp=dp-1:goto @dn1  ; highway.bas:114
+78 pc=j:goto @exec  ; highway.bas:115
+79 dp=0  ; highway.bas:118
+80 pc=pc+1:if pc>=np then return  ; highway.bas:120
+81 j=pc:gosub @word1  ; highway.bas:121
+82 if h$="if" or h$="while" or h$="for" then dp=dp+1  ; highway.bas:122
+83 if dp=0 then if h$="fi" or h$="done" or (sm=1 and h$="else") then return  ; highway.bas:123
+84 if h$="fi" or h$="done" then dp=dp-1  ; highway.bas:124
+85 goto @sk1  ; highway.bas:125
+86 if fs>0 then if fk(fs)=pc then @fo2  ; highway.bas:127
+87 g$=q$(pc):gosub @words  ; highway.bas:128
+88 if nw<3 then m$="bad for loop":cm$="highway":pc=np:goto @err  ; highway.bas:129
+89 if fs>4 then m$="loops too deep":cm$="highway":pc=np:goto @err  ; highway.bas:130
+90 fs=fs+1:fk(fs)=pc:fv$(fs)=w$(1):fl$(fs)=""  ; highway.bas:131
+91 if nw>3 then for a=3 to nw-1:fl$(fs)=fl$(fs)+w$(a)+chr$(31):next  ; highway.bas:132
+92 if fl$(fs)="" then fs=fs-1:sm=0:goto @skip  ; highway.bas:134
+93 h$=fl$(fs):for x=1 to len(h$)  ; highway.bas:135
+94 if mid$(h$,x,1)=chr$(31) then fl$(fs)=mid$(h$,x+1):h$=left$(h$,x-1):x=999  ; highway.bas:136
+95 next  ; highway.bas:137
+96 n$=fv$(fs):v$=h$:goto @setv  ; highway.bas:138
+97 for x=0 to nv-1  ; highway.bas:142
+98 if vn$(x)=n$ then vv$(x)=v$:x=999  ; highway.bas:143
+99 next:if x>999 then return  ; highway.bas:144
+100 if nv>19 then print "highway: too many variables":return  ; highway.bas:145
+101 vn$(nv)=n$:vv$(nv)=v$:nv=nv+1:return  ; highway.bas:146
+102 v$="":if n$="?" then v$=mid$(str$(rc),2):return  ; highway.bas:149
+103 if n$="pwd" then n=cd:gosub @path:v$=p$:return  ; highway.bas:150
+104 if n$="home" then v$="/home":return  ; highway.bas:151
+105 for x=0 to nv-1  ; highway.bas:152
+106 if vn$(x)=n$ then v$=vv$(x):x=999  ; highway.bas:153
+107 next:return  ; highway.bas:154
+108 nw=0:u$="":hw=0:qf=0:qm=0:i=1  ; highway.bas:159
+109 if i>len(g$) then goto @wend  ; highway.bas:161
+110 k$=mid$(g$,i,1):i=i+1  ; highway.bas:162
+111 if qm=1 then if k$<>"'" then u$=u$+k$:goto @wd1  ; highway.bas:163
+112 if qm=1 then qm=0:goto @wd1  ; highway.bas:164
+113 if k$="'" and qm=0 then qm=1:hw=1:qf=1:goto @wd1  ; highway.bas:165
+114 if k$=chr$(34) then qm=2-qm:hw=1:qf=1:goto @wd1  ; highway.bas:166
+115 if k$="{92}" and i<=len(g$) then gosub @bslash:goto @wd1  ; highway.bas:167
+116 if k$="$" then gosub @expand:goto @wd1  ; highway.bas:168
+117 if qm=0 and k$=" " then gosub @wend:goto @wd1  ; highway.bas:169
+118 if qm=0 and (k$=">" or k$="<") then @redir  ; highway.bas:170
+119 u$=u$+k$:hw=1:goto @wd1  ; highway.bas:171
+120 j$=mid$(g$,i,1):hw=1:if qm=2 and j$<>"$" and j$<>chr$(34) and j$<>"{92}" then u$=u$+k$:return  ; highway.bas:174
+121 u$=u$+j$:i=i+1:qf=1:return  ; highway.bas:175
+122 gosub @wend:if k$=">" and mid$(g$,i,1)=">" then k$=">>":i=i+1  ; highway.bas:177
+123 u$=k$:hw=1:qf=2:gosub @wend:goto @wd1  ; highway.bas:178
+124 if u$="" and qf=0 then hw=0  ; highway.bas:180
+125 if hw=0 then return  ; highway.bas:181
+126 if nw<20 then w$(nw)=u$:wq(nw)=qf:nw=nw+1  ; highway.bas:182
+127 u$="":hw=0:qf=0:return  ; highway.bas:183
+128 j$=mid$(g$,i,1)  ; highway.bas:185
+129 if mid$(g$,i,2)="((" then i=i+2:goto @arith  ; highway.bas:186
+130 if j$="?" then i=i+1:n$="?":goto @xp2  ; highway.bas:187
+131 n$=""  ; highway.bas:188
+132 j$=mid$(g$,i,1):if (j$>="a" and j$<="z") or (j$>="0" and j$<="9") or j$="{164}" then n$=n$+j$:i=i+1:goto @xp1  ; highway.bas:190
+133 if n$="" then u$=u$+"$":hw=1:return  ; highway.bas:191
+134 gosub @getv:u$=u$+v$:if v$<>"" then hw=1  ; highway.bas:193
+135 return  ; highway.bas:194
+136 h$=""  ; highway.bas:197
+137 if i<=len(g$) then if mid$(g$,i,2)<>"))" then h$=h$+mid$(g$,i,1):i=i+1:goto @am1  ; highway.bas:199
+138 i=i+2:am=0:ao$="+":at=0:x=1:ac=1:mo$=""  ; highway.bas:200
+139 if x>len(h$) then am=am+ac*at:u$=u$+mid$(str$(am),1-(am>=0)):hw=1:return  ; highway.bas:202
+140 j$=mid$(h$,x,1):x=x+1:if j$=" " or j$="$" then @am2  ; highway.bas:203
+141 if j$="+" or j$="-" then am=am+ac*at:at=0:ac=1:mo$="":if j$="-" then ac=-1  ; highway.bas:204
+142 if j$="+" or j$="-" then @am2  ; highway.bas:205
+143 if j$="*" or j$="/" or j$="%" then mo$=j$:goto @am2  ; highway.bas:206
+144 n$=j$  ; highway.bas:207
+145 j$=mid$(h$,x,1):if (j$>="a" and j$<="z") or (j$>="0" and j$<="9") or j$="{164}" then n$=n$+j$:x=x+1:goto @am3  ; highway.bas:209
+146 if n$>="a" then sx=x:gosub @getv:n$=v$:x=sx  ; highway.bas:210
+147 av=val(n$)  ; highway.bas:211
+148 if mo$="" then at=av  ; highway.bas:212
+149 if mo$="*" then at=at*av  ; highway.bas:213
+150 if av=0 then if mo$="/" or mo$="%" then print "highway: divide by zero":rc=1:goto @am2  ; highway.bas:214
+151 if mo$="/" then at=int(at/av)  ; highway.bas:215
+152 if mo$="%" then at=at-int(at/av)*av  ; highway.bas:216
+153 mo$="":goto @am2  ; highway.bas:217
+154 ns=0:h$="":qc$="":for i=1 to len(c$)  ; highway.bas:221
+155 k$=mid$(c$,i,1):if qc$<>"" then if k$=qc$ then qc$="":k$=""  ; highway.bas:222
+156 if k$="" then h$=h$+mid$(c$,i,1)  ; highway.bas:223
+157 if k$="" then @pi0  ; highway.bas:224
+158 if qc$="" then if k$="'" or k$=chr$(34) then qc$=k$  ; highway.bas:225
+159 if qc$="" then if k$="{221}" or k$="{125}" or k$="{124}" then if ns<5 then sg$(ns)=h$:ns=ns+1:h$="":k$=""  ; highway.bas:226
+160 h$=h$+k$  ; highway.bas:227
+161 next:sg$(ns)=h$:si=0:hp=0:ic=0  ; highway.bas:229
+162 g$=sg$(si):gosub @words:rd$="":ri$="":ap=0:j=0  ; highway.bas:231
+163 for i=0 to nw-1  ; highway.bas:232
+164 if wq(i)<>2 then w$(j)=w$(i):wq(j)=wq(i):j=j+1:goto @pi2  ; highway.bas:233
+165 if w$(i)="<" then ri$=w$(i+1)  ; highway.bas:234
+166 if w$(i)<>"<" then rd$=w$(i+1):ap=-(w$(i)=">>")  ; highway.bas:235
+167 i=i+1  ; highway.bas:236
+168 next:nw=j:gosub @glob  ; highway.bas:238
+169 om=0:if si<ns or rd$<>"" then om=1  ; highway.bas:239
+170 oc=0:pl$=""  ; highway.bas:240
+171 if ri$<>"" then gosub @redin  ; highway.bas:241
+172 if nw>0 then gosub @dispatch  ; highway.bas:242
+173 if pl$<>"" then l$="":gosub @outln  ; highway.bas:243
+174 if rd$<>"" then gosub @redout  ; highway.bas:244
+175 if oc>120 then oc=120  ; highway.bas:245
+176 if si>=ns then om=0:for i=0 to 119:ib$(i)="":ob$(i)="":next:return  ; highway.bas:246
+177 for i=0 to 119:ib$(i)=ob$(i):ob$(i)="":next  ; highway.bas:247
+178 ic=oc:hp=1:si=si+1:goto @pi1  ; highway.bas:248
+179 p$=ri$:gosub @resolve:ic=0:if nd<1 then cm$="highway":m$=ri$+": no such file":nw=0:goto @err  ; highway.bas:250
+180 n=nd:gosub @ropen  ; highway.bas:251
+181 gosub @rline:if hv then if ic<120 then ib$(ic)=l$:ic=ic+1:goto @ri1  ; highway.bas:253
+182 poke53297,0:close2:poke53297,tb:hp=1:return  ; highway.bas:254
+183 p$=rd$:gosub @resolve:cm$="highway"  ; highway.bas:256
+184 if nd<0 and pd>=0 then ty=2:gosub @mknode  ; highway.bas:257
+185 if nd<1 then m$=rd$+": cannot create":goto @err  ; highway.bas:258
+186 if ft(nd)<>2 then m$=rd$+": is a directory":goto @err  ; highway.bas:259
+187 n=nd:gosub @wopen  ; highway.bas:260
+188 if oc>120 then oc=120  ; highway.bas:261
+189 for i=0 to oc-1  ; highway.bas:262
+190 if oc>0 then l$=ob$(i):gosub @wline  ; highway.bas:263
+191 next:poke53297,0:close3:poke53297,tb:oc=0:return  ; highway.bas:264
+192 if nw=0 then return  ; highway.bas:268
+193 j=0:for i=0 to nw-1:x$(j)=w$(i):gosub @gl1:next  ; highway.bas:269
+194 for i=0 to j-1:w$(i)=x$(i):next:nw=j:return  ; highway.bas:270
+195 if wq(i) then @glkeep  ; highway.bas:272
+196 st$=w$(i):sx=0:for x=1 to len(st$)  ; highway.bas:273
+197 if mid$(st$,x,1)="*" then sx=x:x=999  ; highway.bas:274
+198 next:if sx=0 then @glkeep  ; highway.bas:275
+199 a$=left$(st$,sx-1):b$=mid$(st$,sx+1):h$="":k=len(a$)  ; highway.bas:276
+200 if k>0 then if mid$(a$,k,1)<>"/" then k=k-1:goto @gl2  ; highway.bas:278
+201 h$=left$(a$,k):a$=mid$(a$,k+1):p$=h$:gosub @resolve:if h$="" then nd=cd  ; highway.bas:279
+202 if nd<0 then @glkeep  ; highway.bas:280
+203 m=0:for k=1 to 63  ; highway.bas:281
+204 if ft(k)=0 or fp(k)<>nd then @gl3  ; highway.bas:282
+205 g$=nm$(k):if len(g$)<len(a$)+len(b$) then @gl3  ; highway.bas:283
+206 if left$(g$,len(a$))<>a$ or right$(g$,len(b$))<>b$ then @gl3  ; highway.bas:284
+207 if j<19 then x$(j)=h$+g$:j=j+1:m=1  ; highway.bas:285
+208 next:if m then return  ; highway.bas:287
+209 if j<19 then x$(j)=w$(i):j=j+1  ; highway.bas:289
+210 return  ; highway.bas:290
+211 cm$=w$(0):rc=0  ; highway.bas:294
+212 for x=2 to len(cm$)  ; highway.bas:295
+213 if mid$(cm$,x,1)="=" then n$=left$(cm$,x-1):v$=mid$(cm$,x+1):x=999  ; highway.bas:296
+214 next:if x>999 then goto @setv  ; highway.bas:297
+215 if cm$="echo" then goto @echo  ; highway.bas:298
+216 if cm$="printf" then goto @printf  ; highway.bas:299
+217 if cm$="cat" then goto @cat  ; highway.bas:300
+218 if cm$="grep" then goto @grep  ; highway.bas:301
+219 if cm$="less" then goto @less  ; highway.bas:302
+220 if cm$="ls" then goto @ls  ; highway.bas:303
+221 if cm$="cd" then goto @cd  ; highway.bas:304
+222 if cm$="pwd" then n=cd:gosub @path:l$=p$:goto @outln  ; highway.bas:305
+223 if cm$="cp" or cm$="mv" then goto @cpmv  ; highway.bas:306
+224 if cm$="rm" then goto @rm  ; highway.bas:307
+225 if cm$="mkdir" then goto @mkdir  ; highway.bas:308
+226 if cm$="touch" then goto @touch  ; highway.bas:309
+227 if cm$="sleep" then goto @sleep  ; highway.bas:310
+228 if cm$="ps" or cm$="jobs" then goto @ps  ; highway.bas:311
+229 if cm$="kill" then goto @kill  ; highway.bas:312
+230 if cm$="killall" then goto @killall  ; highway.bas:313
+231 if cm$="gtop" then goto @gtop  ; highway.bas:314
+232 if cm$="timealive" then goto @talive  ; highway.bas:315
+233 if cm$="oomkiller" or cm$="hog" then g$=cm$:if nw>1 then g$=g$+" "+w$(1)  ; highway.bas:316
+234 if cm$="oomkiller" or cm$="hog" then goto @spawn  ; highway.bas:317
+235 if cm$="test" or cm$="[" then goto @test  ; highway.bas:318
+236 if cm$="true" then return  ; highway.bas:319
+237 if cm$="false" then rc=1:return  ; highway.bas:320
+238 if cm$="clear" then print "{147}";:return  ; highway.bas:321
+239 if cm$="free" then gosub @fmem:l$=str$(f)+" bytes free":goto @outln  ; highway.bas:322
+240 if cm$="history" then goto @hist  ; highway.bas:323
+241 if cm$="help" then goto @help  ; highway.bas:324
+242 if cm$="exit" then goto @quit  ; highway.bas:325
+243 if cm$="sh" or cm$="highway" or cm$="source" or cm$="." then p$=w$(1):goto @script  ; highway.bas:326
+244 if cm$="mini" or cm$="telnet" or cm$="tinyjs" or cm$="basic" then goto @launch  ; highway.bas:327
+245 if left$(cm$,2)="./" or right$(cm$,3)=".sh" then p$=cm$:goto @script  ; highway.bas:328
+246 m$="command not found":gosub @err:rc=127:return  ; highway.bas:329
+247 l$="cat cd clear cp echo false free grep":gosub @outln  ; highway.bas:332
+248 l$="gtop help history hog kill killall":gosub @outln  ; highway.bas:333
+249 l$="less ls mkdir mv oomkiller printf ps":gosub @outln  ; highway.bas:334
+250 l$="pwd rm sh sleep test timealive touch":gosub @outln  ; highway.bas:335
+251 l$="apps: basic mini telnet tinyjs":gosub @outln  ; highway.bas:336
+252 l$="pipes {221} is shift and -    f1 {   f3 }":goto @outln  ; highway.bas:337
+253 if fd then gosub @svfs  ; highway.bas:339
+254 poke53297,0:close15:poke53297,peek(49400):poke808,237:poke49152,0:print "bye. type run to reboot.":end  ; highway.bas:340
+255 a=1:nl=1:if w$(1)="-n" and nw>1 then nl=0:a=2  ; highway.bas:343
+256 l$="":for i=a to nw-1  ; highway.bas:344
+257 if i>a and len(l$)<255 then l$=l$+" "  ; highway.bas:345
+258 if i<nw then if len(l$)+len(w$(i))<256 then l$=l$+w$(i)  ; highway.bas:346
+259 next:if nl then goto @outln  ; highway.bas:347
+260 goto @outraw  ; highway.bas:348
+261 if nw<2 then m$="usage: printf format args":goto @err  ; highway.bas:351
+262 st$=w$(1):a=2:u$="":i=1  ; highway.bas:352
+263 if i>len(st$) then l$=u$:goto @outraw  ; highway.bas:354
+264 k$=mid$(st$,i,1):i=i+1:j$=mid$(st$,i,1)  ; highway.bas:355
+265 if k$="{92}" then i=i+1:gosub @pfesc:goto @pf1  ; highway.bas:356
+266 if k$<>"%" then @pf2  ; highway.bas:357
+267 i=i+1:if j$="%" then @pf2  ; highway.bas:358
+268 k$="":if a<nw then k$=w$(a):a=a+1  ; highway.bas:359
+269 if j$="d" then h$=str$(val(k$)):k$=mid$(h$,1-(val(k$)>=0))  ; highway.bas:360
+270 if j$="c" then k$=left$(k$,1)  ; highway.bas:361
+271 if len(u$)+len(k$)<256 then u$=u$+k$  ; highway.bas:363
+272 goto @pf1  ; highway.bas:364
+273 if j$="n" then l$=u$:u$="":goto @outln  ; highway.bas:366
+274 if j$="t" then j$="    "  ; highway.bas:367
+275 if len(u$)<250 then u$=u$+j$  ; highway.bas:368
+276 return  ; highway.bas:369
+277 cn=0:a=1:if nw>1 then if w$(1)="-n" then cn=1:a=2  ; highway.bas:372
+278 ln=0:if a>=nw then fi=0:if hp=0 then m$="no input":goto @err  ; highway.bas:373
+279 if a>=nw then gosub @inopen:goto @ca2  ; highway.bas:374
+280 p$=w$(a):gosub @resolve  ; highway.bas:376
+281 if nd<1 then m$=w$(a)+": no such file":gosub @err:goto @ca3  ; highway.bas:377
+282 if ft(nd)<>2 then m$=w$(a)+": is a directory":gosub @err:goto @ca3  ; highway.bas:378
+283 n=nd:fi=1:gosub @inopen  ; highway.bas:379
+284 gosub @innext:if hv=0 then poke53297,0:close2:poke53297,tb:goto @ca3  ; highway.bas:381
+285 if cn then ln=ln+1:l$=mid$(str$(ln),2)+" "+left$(l$,249)  ; highway.bas:382
+286 gosub @outln:if peek(198) then if peek(631)=3 then poke198,0:poke53297,0:close2:poke53297,tb:rc=130:return  ; highway.bas:383
+287 goto @ca2  ; highway.bas:384
+288 a=a+1:if a<nw then @ca1  ; highway.bas:386
+289 return  ; highway.bas:387
+290 if nw>1 or hp=0 then m$="needs piped input: cmd {221} less":goto @err  ; highway.bas:390
+291 fi=0:gosub @inopen  ; highway.bas:391
+292 if om then @le9  ; highway.bas:392
+293 print "{147}";:rw=0  ; highway.bas:394
+294 gosub @innext:if hv=0 then print "{18}(end) press q{146}";:goto @le4  ; highway.bas:396
+295 print l$:rw=rw+1+int((len(l$)-1)/40):if len(l$)=0 then rw=rw+1  ; highway.bas:397
+296 if rw<23 then @le2  ; highway.bas:398
+297 print "{18}--more-- space/return/q{146}";  ; highway.bas:400
+298 get k$:if k$="" then @le4  ; highway.bas:402
+299 print chr$(13);"{145}                             ";chr$(13);"{145}";  ; highway.bas:403
+300 if k$="q" or k$=chr$(3) then return  ; highway.bas:404
+301 if hv=0 then return  ; highway.bas:405
+302 if k$=chr$(13) then rw=22:goto @le2  ; highway.bas:406
+303 goto @le1  ; highway.bas:407
+304 gosub @innext:if hv then gosub @outln:goto @le9  ; highway.bas:409
+305 return  ; highway.bas:410
+306 ic$="":iv=0:nn=0:co=0:ol=0:qu=0:rr=0:fx=0:a=1  ; highway.bas:414
+307 if a>=nw then m$="usage: grep [-ivnclqrf] pat [file]":goto @err  ; highway.bas:416
+308 if left$(w$(a),1)<>"-" or len(w$(a))<2 then @gr1  ; highway.bas:417
+309 for i=2 to len(w$(a)):k$=mid$(w$(a),i,1)  ; highway.bas:418
+310 if k$="i" then ic$="y"  ; highway.bas:419
+311 if k$="v" then iv=1  ; highway.bas:420
+312 if k$="n" then nn=1  ; highway.bas:421
+313 if k$="c" then co=1  ; highway.bas:422
+314 if k$="l" then ol=1  ; highway.bas:423
+315 if k$="q" then qu=1  ; highway.bas:424
+316 if k$="r" then rr=1  ; highway.bas:425
+317 if k$="f" or k$="F" then fx=1  ; highway.bas:426
+318 next:a=a+1:goto @gr0  ; highway.bas:427
+319 pt$=w$(a):a=a+1:if ic$<>"" then st$=pt$:gosub @fold:pt$=st$  ; highway.bas:429
+320 gosub @recomp  ; highway.bas:430
+321 nf=0:mt=0:if a>=nw then if rr=0 then @grpipe  ; highway.bas:431
+322 if a>=nw then w$(nw)=".":nw=nw+1  ; highway.bas:432
+323 p$=w$(a):gosub @resolve:if p$="." then nd=cd  ; highway.bas:434
+324 if nd<0 then m$=w$(a)+": no such file":gosub @err:goto @gr4  ; highway.bas:435
+325 if ft(nd)=2 then if nf<30 then gf(nf)=nd:nf=nf+1  ; highway.bas:436
+326 if ft(nd)=2 then @gr4  ; highway.bas:437
+327 if rr=0 then m$=w$(a)+": is a directory":gosub @err:goto @gr4  ; highway.bas:438
+328 tg=nd:for k=1 to 63  ; highway.bas:439
+329 if ft(k)<>2 then @gr3  ; highway.bas:440
+330 n=k:gosub @under:if un then if nf<30 then gf(nf)=k:nf=nf+1  ; highway.bas:441
+331 next  ; highway.bas:443
+332 a=a+1:if a<nw then @gr2  ; highway.bas:445
+333 if nf=0 then return  ; highway.bas:446
+334 sf=(nf>1 or rr):gf=0  ; highway.bas:447
+335 n=gf(gf):gosub @path:fl$=p$:fi=1:gosub @inopen:gosub @grone:poke53297,0:close2:poke53297,tb  ; highway.bas:449
+336 gf=gf+1:if gf<nf then @gr5  ; highway.bas:450
+337 goto @grend  ; highway.bas:451
+338 if hp=0 then m$="no input":goto @err  ; highway.bas:453
+339 sf=0:fi=0:fl$="(stdin)":gosub @inopen:gosub @grone  ; highway.bas:454
+340 if rc=0 then if mt=0 then rc=1  ; highway.bas:456
+341 return  ; highway.bas:457
+342 ln=0:cc=0  ; highway.bas:459
+343 gosub @innext:if hv=0 then @go9  ; highway.bas:461
+344 ln=ln+1:st$=l$:if ic$<>"" then gosub @fold  ; highway.bas:462
+345 gosub @rematch:if ok=iv then @go1  ; highway.bas:463
+346 mt=1:cc=cc+1:if qu then return  ; highway.bas:464
+347 if ol then l$=fl$:goto @outln  ; highway.bas:465
+348 if co then @go1  ; highway.bas:466
+349 if nn then l$=mid$(str$(ln),2)+":"+left$(l$,244)  ; highway.bas:467
+350 if sf then l$=left$(fl$+":"+l$,255)  ; highway.bas:468
+351 gosub @outln:goto @go1  ; highway.bas:469
+352 if co then if ol=0 and qu=0 then l$=mid$(str$(cc),2):goto @go10  ; highway.bas:471
+353 return  ; highway.bas:472
+354 if sf then l$=fl$+":"+l$  ; highway.bas:474
+355 goto @outln  ; highway.bas:475
+356 un=0:y=n  ; highway.bas:478
+357 if y=0 then un=-(tg=0):return  ; highway.bas:480
+358 y=fp(y):if y=tg then un=1:return  ; highway.bas:481
+359 goto @un1  ; highway.bas:482
+360 h$="":for x=1 to len(st$):y=asc(mid$(st$,x,1))  ; highway.bas:485
+361 if y>192 and y<219 then y=y-128  ; highway.bas:486
+362 h$=h$+chr$(y):next:st$=h$:return  ; highway.bas:487
+363 na=0:bo=0:eo=0:li=1:i=1  ; highway.bas:490
+364 if fx then @rc9  ; highway.bas:491
+365 if left$(pt$,1)="{94}" then bo=1:i=2:li=0  ; highway.bas:492
+366 if i>len(pt$) then @rc9  ; highway.bas:494
+367 k$=mid$(pt$,i,1):i=i+1  ; highway.bas:495
+368 if k$="$" and i>len(pt$) then eo=1:li=0:goto @rc9  ; highway.bas:496
+369 if k$="." then ak(na)=2:li=0:goto @rc3  ; highway.bas:497
+370 if k$="[" then @rccl  ; highway.bas:498
+371 if k$="{92}" and i<=len(pt$) then k$=mid$(pt$,i,1):i=i+1:li=0  ; highway.bas:499
+372 ak(na)=1:ac$(na)=k$:goto @rc3  ; highway.bas:500
+373 li=0:ak(na)=3:an(na)=0:h$="":if mid$(pt$,i,1)="{94}" then an(na)=1:i=i+1  ; highway.bas:502
+374 k$=mid$(pt$,i,1):i=i+1:if k$="]" or k$="" then ac$(na)=h$:goto @rc3  ; highway.bas:504
+375 if mid$(pt$,i,1)="-" and mid$(pt$,i+1,1)<>"]" then @rcrg  ; highway.bas:505
+376 h$=h$+k$:goto @rc2  ; highway.bas:506
+377 j$=mid$(pt$,i+1,1):i=i+2:for y=asc(k$) to asc(j$+"{255}")  ; highway.bas:508
+378 if len(h$)<250 then h$=h$+chr$(y)  ; highway.bas:509
+379 next:goto @rc2  ; highway.bas:510
+380 aq(na)=0:k$=mid$(pt$,i,1)  ; highway.bas:512
+381 if k$="*" then aq(na)=1  ; highway.bas:513
+382 if k$="+" then aq(na)=2  ; highway.bas:514
+383 if k$="?" then aq(na)=3  ; highway.bas:515
+384 if aq(na) then i=i+1:li=0  ; highway.bas:516
+385 if na<30 then na=na+1  ; highway.bas:517
+386 goto @rc1  ; highway.bas:518
+387 return  ; highway.bas:520
+388 ok=0:if li=0 then @rm1  ; highway.bas:523
+389 m=len(pt$):if m=0 then ok=1:return  ; highway.bas:524
+390 for x=1 to len(st$)-m+1  ; highway.bas:525
+391 if mid$(st$,x,m)=pt$ then ok=1:x=999  ; highway.bas:526
+392 next:return  ; highway.bas:527
+393 s=1  ; highway.bas:529
+394 i=0:p=s:sd=0  ; highway.bas:531
+395 if i>=na then if eo=0 or p>len(st$) then ok=1:return  ; highway.bas:533
+396 if i>=na then @rmbk  ; highway.bas:534
+397 c=0:mn=1:mx=1:if aq(i)=1 then mn=0:mx=255  ; highway.bas:535
+398 if aq(i)=2 then mx=255  ; highway.bas:536
+399 if aq(i)=3 then mn=0  ; highway.bas:537
+400 if c>=mx or p+c>len(st$) then @rm5  ; highway.bas:539
+401 k$=mid$(st$,p+c,1):if ak(i)=2 then c=c+1:goto @rm4  ; highway.bas:540
+402 if ak(i)=1 then if k$=ac$(i) then c=c+1:goto @rm4  ; highway.bas:541
+403 if ak(i)=1 then @rm5  ; highway.bas:542
+404 h$=ac$(i):u=0:for x=1 to len(h$)  ; highway.bas:543
+405 if mid$(h$,x,1)=k$ then u=1:x=999  ; highway.bas:544
+406 next:if u<>an(i) then c=c+1:goto @rm4  ; highway.bas:545
+407 if c<mn then @rmbk  ; highway.bas:547
+408 ba(sd)=i:bp(sd)=p:bc(sd)=c:bm(sd)=mn:sd=sd+1:p=p+c:i=i+1:goto @rm3  ; highway.bas:548
+409 if sd=0 then @rm6  ; highway.bas:550
+410 j=sd-1:if bc(j)<=bm(j) then sd=j:goto @rmbk  ; highway.bas:551
+411 bc(j)=bc(j)-1:p=bp(j)+bc(j):i=ba(j)+1:goto @rm3  ; highway.bas:552
+412 s=s+1:if bo=0 and s<=len(st$) then @rm2  ; highway.bas:554
+413 return  ; highway.bas:555
+414 lo=0:o1=om:a=1  ; highway.bas:559
+415 if a<nw then if left$(w$(a),1)="-" then @lso  ; highway.bas:561
+416 goto @ls1  ; highway.bas:562
+417 for i=2 to len(w$(a)):k$=mid$(w$(a),i,1)  ; highway.bas:564
+418 if k$="l" then lo=1  ; highway.bas:565
+419 if k$="1" then o1=1  ; highway.bas:566
+420 next:a=a+1:goto @ls0  ; highway.bas:567
+421 if a>=nw then w$(nw)=".":nw=nw+1  ; highway.bas:569
+422 mu=(nw-a>1)  ; highway.bas:570
+423 p$=w$(a):gosub @resolve:if w$(a)="." then nd=cd  ; highway.bas:572
+424 if nd<0 then m$=w$(a)+": no such file":gosub @err:goto @ls8  ; highway.bas:573
+425 if ft(nd)=2 then k=nd:cw=0:gosub @lsone:goto @ls7  ; highway.bas:574
+426 if mu then l$=w$(a)+":":gosub @outln  ; highway.bas:575
+427 dr=nd:m=0:for k=1 to 63  ; highway.bas:576
+428 if ft(k)=0 or fp(k)<>dr then @ls4  ; highway.bas:577
+429 j=m  ; highway.bas:578
+430 if j>0 then if nm$(so(j-1))>nm$(k) then so(j)=so(j-1):j=j-1:goto @ls3  ; highway.bas:580
+431 so(j)=k:m=m+1  ; highway.bas:581
+432 next:cw=0:if m=0 then @ls8  ; highway.bas:583
+433 for u=0 to m-1:k=so(u):gosub @lsone:next  ; highway.bas:584
+434 if cw>0 then l$="":gosub @outln  ; highway.bas:586
+435 a=a+1:if a<nw then @ls2  ; highway.bas:588
+436 return  ; highway.bas:589
+437 h$=nm$(k):if ft(k)=1 then h$=h$+"/"  ; highway.bas:591
+438 if lo=0 then @lsshort  ; highway.bas:592
+439 k$="-":if ft(k)=1 then k$="d"  ; highway.bas:593
+440 j$=mid$(str$(fz(k)),2)  ; highway.bas:594
+441 l$=k$+right$("      "+j$,7)+" "+h$:goto @outln  ; highway.bas:595
+442 if o1 then l$=h$:goto @outln  ; highway.bas:597
+443 if cw+len(h$)>39 then l$="":gosub @outln:cw=0  ; highway.bas:598
+444 l$=h$:u$="             ":x=13-len(h$):if x<1 then x=14-(len(h$)-13)  ; highway.bas:599
+445 if x<1 then x=1  ; highway.bas:600
+446 if cw+len(h$)+x<39 then l$=h$+left$(u$,x)  ; highway.bas:601
+447 cw=cw+len(l$):goto @outraw  ; highway.bas:602
+448 p$="/home":if nw>1 then p$=w$(1)  ; highway.bas:605
+449 u$=p$:gosub @resolve  ; highway.bas:606
+450 if nd<0 then m$=u$+": no such directory":goto @err  ; highway.bas:607
+451 if ft(nd)<>1 then m$=u$+": not a directory":goto @err  ; highway.bas:608
+452 cd=nd:return  ; highway.bas:609
+453 rr=0:fr=0:a=1  ; highway.bas:612
+454 if a>=nw then return  ; highway.bas:614
+455 if left$(w$(a),1)<>"-" then return  ; highway.bas:615
+456 for i=2 to len(w$(a)):k$=mid$(w$(a),i,1)  ; highway.bas:616
+457 if k$="r" then rr=1  ; highway.bas:617
+458 if k$="f" then fr=1  ; highway.bas:618
+459 if k$="p" then fr=1  ; highway.bas:619
+460 next:a=a+1:goto @op1  ; highway.bas:620
+461 gosub @opts  ; highway.bas:623
+462 if nw-a<2 then m$="usage: "+cm$+" [-r] source dest":goto @err  ; highway.bas:624
+463 ds$=w$(nw-1):mv=(cm$="mv")  ; highway.bas:625
+464 if nw-a>2 then p$=ds$:gosub @resolve:if nd<0 then m$=ds$+": not a directory":goto @err  ; highway.bas:626
+465 if nw-a>2 then if ft(nd)<>1 then m$=ds$+": not a directory":goto @err  ; highway.bas:627
+466 p$=w$(a):gosub @resolve:sr=nd  ; highway.bas:629
+467 if sr<1 then m$=w$(a)+": cannot copy/move":gosub @err:goto @cp8  ; highway.bas:630
+468 if ft(sr)=1 and rr=0 and mv=0 then m$=w$(a)+" is a folder (use -r)":gosub @err:goto @cp8  ; highway.bas:631
+469 p$=ds$:gosub @resolve:if nd>=0 then if ft(nd)=1 then tp=nd:tl$=nm$(sr):goto @cp2  ; highway.bas:632
+470 if pd<0 or lf$="" then m$=ds$+": bad destination":goto @err  ; highway.bas:633
+471 tp=pd:tl$=lf$  ; highway.bas:634
+472 tg=sr:n=tp:gosub @under:if tp=sr or un then m$="cannot put a folder in itself":gosub @err:goto @cp8  ; highway.bas:636
+473 pd=tp:lf$=tl$:gosub @child:if nd<0 then @cp3  ; highway.bas:637
+474 if nd=sr then m$="same file":gosub @err:goto @cp8  ; highway.bas:638
+475 if ft(nd)=1 or ft(sr)=1 then m$=tl$+": already exists":gosub @err:goto @cp8  ; highway.bas:639
+476 n=nd:gosub @delnode  ; highway.bas:640
+477 if mv then fp(sr)=tp:nm$(sr)=tl$:fd=1:goto @cp8  ; highway.bas:642
+478 h=0:t=1:cq(0)=sr:cr(0)=tp  ; highway.bas:643
+479 s=cq(h):pd=cr(h):lf$=nm$(s):if h=0 then lf$=tl$  ; highway.bas:645
+480 h=h+1:ty=ft(s):gosub @mknode:if nd<0 then rc=1:return  ; highway.bas:646
+481 if ty=1 then @cp5  ; highway.bas:647
+482 if fz(s)=0 then @cp6  ; highway.bas:648
+483 n=s:gosub @dn:h$=dn$:n=nd:gosub @dn:poke53297,0:print#15,"c0:"+dn$+"="+h$  ; highway.bas:649
+484 gosub @dskerr:poke53297,tb:if e>19 then m$=e$:ft(nd)=0:goto @err  ; highway.bas:650
+485 fz(nd)=fz(s):goto @cp6  ; highway.bas:651
+486 for k=1 to 63  ; highway.bas:653
+487 if ft(k)<>0 and fp(k)=s and k<>nd then if t<64 then cq(t)=k:cr(t)=nd:t=t+1  ; highway.bas:654
+488 next  ; highway.bas:655
+489 if h<t then @cp4  ; highway.bas:657
+490 a=a+1:if a<nw-1 then @cp1  ; highway.bas:659
+491 return  ; highway.bas:660
+492 gosub @opts  ; highway.bas:663
+493 if a>=nw then if fr=0 then m$="usage: rm [-rf] file...":goto @err  ; highway.bas:664
+494 if a>=nw then return  ; highway.bas:665
+495 p$=w$(a):gosub @resolve:tg=nd  ; highway.bas:667
+496 if tg<1 then if fr=0 then m$=w$(a)+": no such file":gosub @err  ; highway.bas:668
+497 if tg<1 then @rm9  ; highway.bas:669
+498 if ft(tg)=1 and rr=0 then m$=w$(a)+" is a folder (use -r)":gosub @err:goto @rm9  ; highway.bas:670
+499 n=cd:gosub @under:if cd=tg or un then m$="you are inside it":gosub @err:goto @rm9  ; highway.bas:671
+500 m=0:for k=1 to 63  ; highway.bas:672
+501 if ft(k) then n=k:gosub @under:if un then so(m)=k:m=m+1  ; highway.bas:673
+502 next:so(m)=tg  ; highway.bas:674
+503 for u=0 to m:n=so(u):gosub @delnode:next  ; highway.bas:675
+504 a=a+1:if a<nw then @rm7  ; highway.bas:677
+505 return  ; highway.bas:678
+506 gosub @opts  ; highway.bas:681
+507 if a>=nw then m$="usage: mkdir [-p] dir":goto @err  ; highway.bas:682
+508 st$=w$(a):if fr=0 then p$=st$:gosub @md3:goto @md2  ; highway.bas:684
+509 for x9=2 to len(st$)  ; highway.bas:685
+510 if mid$(st$,x9,1)="/" then p$=left$(st$,x9-1):gosub @md3  ; highway.bas:686
+511 next:p$=st$:gosub @md3  ; highway.bas:687
+512 a=a+1:if a<nw then @md1  ; highway.bas:689
+513 return  ; highway.bas:690
+514 u$=p$:gosub @resolve  ; highway.bas:692
+515 if nd>=0 then if fr=0 or ft(nd)<>1 then m$=u$+": exists":goto @err  ; highway.bas:693
+516 if nd>=0 then return  ; highway.bas:694
+517 if pd<0 then m$=u$+": no such path":goto @err  ; highway.bas:695
+518 ty=1:gosub @mknode:if nd<0 then rc=1  ; highway.bas:696
+519 return  ; highway.bas:697
+520 for a=1 to nw-1  ; highway.bas:700
+521 p$=w$(a):gosub @resolve:if nd<0 and pd>=0 then ty=2:gosub @mknode  ; highway.bas:701
+522 next:return  ; highway.bas:702
+523 m=nw:if cm$="[" then m=nw-1  ; highway.bas:706
+524 ng=0:a=1:if m>1 then if w$(1)="!" then ng=1:a=2  ; highway.bas:707
+525 ok=0:if m-a=1 then ok=-(w$(a)<>"")  ; highway.bas:708
+526 if m-a<>2 then @te2  ; highway.bas:709
+527 k$=w$(a):v$=w$(a+1)  ; highway.bas:710
+528 if k$="-z" then ok=-(v$="")  ; highway.bas:711
+529 if k$="-n" then ok=-(v$<>"")  ; highway.bas:712
+530 p$=v$:gosub @resolve  ; highway.bas:713
+531 if k$="-e" then ok=-(nd>=0)  ; highway.bas:714
+532 if nd<0 then @te9  ; highway.bas:715
+533 if k$="-f" then ok=-(ft(nd)=2)  ; highway.bas:716
+534 if k$="-d" then ok=-(ft(nd)=1)  ; highway.bas:717
+535 goto @te9  ; highway.bas:718
+536 if m-a<>3 then @te9  ; highway.bas:720
+537 a$=w$(a):k$=w$(a+1):b$=w$(a+2):x=val(a$):y=val(b$)  ; highway.bas:721
+538 if k$="=" or k$="==" then ok=-(a$=b$)  ; highway.bas:722
+539 if k$="!=" then ok=-(a$<>b$)  ; highway.bas:723
+540 if k$="-eq" then ok=-(x=y)  ; highway.bas:724
+541 if k$="-ne" then ok=-(x<>y)  ; highway.bas:725
+542 if k$="-lt" then ok=-(x<y)  ; highway.bas:726
+543 if k$="-le" then ok=-(x<=y)  ; highway.bas:727
+544 if k$="-gt" then ok=-(x>y)  ; highway.bas:728
+545 if k$="-ge" then ok=-(x>=y)  ; highway.bas:729
+546 if ng then ok=1-ok  ; highway.bas:731
+547 rc=1-ok:return  ; highway.bas:732
+548 u$=p$:gosub @resolve  ; highway.bas:737
+549 if nd<1 then m$=u$+": no such script":goto @err  ; highway.bas:738
+550 if ft(nd)<>2 then m$=u$+": not a file":goto @err  ; highway.bas:739
+551 n=nd:r=np-pc-1  ; highway.bas:740
+552 for i=r-1 to 0 step -1  ; highway.bas:741
+553 if r>0 then q$(60-r+i)=q$(pc+1+i):qo(60-r+i)=qo(pc+1+i)  ; highway.bas:742
+554 next:np=pc:gosub @ropen  ; highway.bas:743
+555 gosub @rline:if hv=0 then @sc2  ; highway.bas:745
+556 if np>=60-r then print "highway: script too long":goto @sc2  ; highway.bas:746
+557 c$=l$:gosub @split:goto @sc1  ; highway.bas:747
+558 poke53297,0:close2:poke53297,tb:if np>60-r then np=60-r  ; highway.bas:749
+559 for i=0 to r-1  ; highway.bas:750
+560 if r>0 then q$(np)=q$(60-r+i):qo(np)=qo(60-r+i):np=np+1  ; highway.bas:751
+561 next:pc=pc-1:rc=0:return  ; highway.bas:752
+562 j=-1:for x=0 to 7  ; highway.bas:757
+563 if jk(x)=0 then j=x:x=999  ; highway.bas:758
+564 next:if j<0 then print "highway: too many processes":rc=1:return  ; highway.bas:759
+565 jk(j)=4:jw(j)=ti:jc$(j)=g$:jm(j)=32+len(g$):js(j)=ti:id=id+1:jp(j)=id  ; highway.bas:760
+566 h$=g$:for x=1 to len(h$)  ; highway.bas:761
+567 if mid$(h$,x,1)=" " then h$=left$(h$,x-1):x=999  ; highway.bas:762
+568 next:jn$(j)=h$  ; highway.bas:763
+569 if h$="oomkiller" then jk(j)=2:th=4000:if len(g$)>10 then th=val(mid$(g$,11))  ; highway.bas:764
+570 if h$="hog" then jk(j)=3  ; highway.bas:765
+571 if h$<>"sleep" then @sn9  ; highway.bas:766
+572 jk(j)=1:jw(j)=ti+60*val(mid$(g$,7)):jc$(j)=""  ; highway.bas:767
+573 for x=7 to len(g$)  ; highway.bas:768
+574 if mid$(g$,x,1)="&" or mid$(g$,x,1)=";" then jc$(j)=mid$(g$,x+1):x=999  ; highway.bas:769
+575 next  ; highway.bas:770
+576 if left$(jc$(j),1)="&" then jc$(j)=mid$(jc$(j),2)  ; highway.bas:771
+577 print "[";mid$(str$(j+1),2);"] ";mid$(str$(id),2):return  ; highway.bas:773
+578 pr=0:for t9=0 to 7  ; highway.bas:776
+579 if jk(t9)=0 or ti<jw(t9) then @tk9  ; highway.bas:777
+580 if jk(t9)=2 then jw(t9)=ti+120:gosub @oom:goto @tk9  ; highway.bas:778
+581 if jk(t9)=3 then jw(t9)=ti+60:gosub @grow:goto @tk9  ; highway.bas:779
+582 if ip=0 then @tk9  ; highway.bas:780
+583 c$=jc$(t9):jk(t9)=0:jc$(t9)="":pr=1  ; highway.bas:781
+584 print:print "[";mid$(str$(t9+1),2);"] done ";jn$(t9)  ; highway.bas:782
+585 if c$<>"" then np=0:pc=0:fs=0:gosub @split:gosub @exec:t9=7  ; highway.bas:783
+586 next:return  ; highway.bas:785
+587 if hn>60 then return  ; highway.bas:787
+588 for x=1 to 2:hg$(hn)=bl$+bl$+bl$+bl$+bl$+bl$:hn=hn+1:next:jm(t9)=hn*240:return  ; highway.bas:788
+589 gosub @fmem:if f>th then return  ; highway.bas:790
+590 m=-1:u=0:for x=0 to 7  ; highway.bas:791
+591 if jk(x)<>0 and jk(x)<>2 then if jm(x)>u then u=jm(x):m=x  ; highway.bas:792
+592 next:if m<0 then return  ; highway.bas:793
+593 pr=1:print:print "oomkiller: ";mid$(str$(f),2);" free, killing ";jn$(m);jp(m)  ; highway.bas:794
+594 j=m:goto @reap  ; highway.bas:795
+595 if jk(j)=3 then for x=0 to 63:hg$(x)="":next:hn=0  ; highway.bas:798
+596 jk(j)=0:jc$(j)="":jm(j)=0:return  ; highway.bas:799
+597 j=-1:for x=0 to 7  ; highway.bas:802
+598 if jk(x)<>0 and jp(x)=v then j=x:x=999  ; highway.bas:803
+599 next:return  ; highway.bas:804
+600 a=1:if nw>1 then if left$(w$(1),1)="-" then a=2  ; highway.bas:806
+601 if a>=nw then m$="usage: kill [-9] pid":goto @err  ; highway.bas:807
+602 v=val(w$(a)):if left$(w$(a),1)="%" then x=val(mid$(w$(a),2))-1:if x>=0 and x<8 then v=jp(x)  ; highway.bas:809
+603 if v=1 then m$="cannot kill highway (use exit)":gosub @err:goto @ki2  ; highway.bas:810
+604 gosub @findp:if j<0 then m$=w$(a)+": no such process":gosub @err:goto @ki2  ; highway.bas:811
+605 gosub @reap  ; highway.bas:812
+606 a=a+1:if a<nw then @ki1  ; highway.bas:814
+607 return  ; highway.bas:815
+608 if nw<2 then m$="usage: killall name":goto @err  ; highway.bas:817
+609 m=0:for u=0 to 7  ; highway.bas:818
+610 if jk(u)<>0 and jn$(u)=w$(1) then j=u:gosub @reap:m=m+1  ; highway.bas:819
+611 next:if m=0 then m$=w$(1)+": no process found":goto @err  ; highway.bas:820
+612 return  ; highway.bas:821
+613 x=int(s/3600):y=int(s/60)-x*60:z=int(s)-int(s/60)*60  ; highway.bas:824
+614 h$=mid$(str$(x),2)+":"+right$("0"+mid$(str$(y),2),2)+":"+right$("0"+mid$(str$(z),2),2)  ; highway.bas:825
+615 return  ; highway.bas:826
+616 if u<0 then v=1:k$="run":s=(ti-ts)/60:x=6000:h$="highway":goto @pl1  ; highway.bas:829
+617 v=jp(u):k$="sleep":if jk(u)>1 then k$="run"  ; highway.bas:830
+618 s=(ti-js(u))/60:x=jm(u):h$=jn$(u)  ; highway.bas:831
+619 j$=h$:x9=x:gosub @hms  ; highway.bas:833
+620 l$=right$("    "+mid$(str$(v),2),4)+" "+left$(k$+"     ",6)+h$  ; highway.bas:834
+621 l$=l$+right$("       "+mid$(str$(x9),2),7)+"  "+j$:return  ; highway.bas:835
+622 l$=" pid state   time    mem  name":gosub @outln  ; highway.bas:837
+623 for u=-1 to 7  ; highway.bas:838
+624 if u<0 then gosub @pline:gosub @outln  ; highway.bas:839
+625 if u>=0 then if jk(u) then gosub @pline:gosub @outln  ; highway.bas:840
+626 next:return  ; highway.bas:841
+627 if nw<2 then s=ti/60:gosub @hms:l$="system up "+h$:goto @outln  ; highway.bas:843
+628 v=val(w$(1)):if v=1 then s=(ti-ts)/60:gosub @hms:l$="highway alive "+h$:goto @outln  ; highway.bas:844
+629 gosub @findp:if j<0 then m$=w$(1)+": no such process":goto @err  ; highway.bas:845
+630 s=(ti-js(j))/60:gosub @hms:l$=jn$(j)+" alive "+h$:goto @outln  ; highway.bas:846
+631 print "{147}";  ; highway.bas:849
+632 print "{19}";:s=ti/60:gosub @hms:print "{18} gtop {146}  up ";h$;"   "  ; highway.bas:851
+633 gosub @fmem:u=int((38911-f)*20/38911):if u<0 then u=0  ; highway.bas:852
+634 if u>20 then u=20  ; highway.bas:853
+635 print "mem [";left$("####################",u);left$("                    ",20-u);"]"  ; highway.bas:854
+636 print "    ";mid$(str$(f),2);" bytes free    "  ; highway.bas:855
+637 print:print "{18} pid state   time    mem  name       {146}"  ; highway.bas:856
+638 for u=-1 to 7  ; highway.bas:857
+639 if u<0 then gosub @pline:print left$(l$+bl$,39)  ; highway.bas:858
+640 if u>=0 then if jk(u) then gosub @pline:print left$(l$+bl$,39)  ; highway.bas:859
+641 next  ; highway.bas:860
+642 for x=1 to 8:print left$(bl$,39):next  ; highway.bas:861
+643 print "{19}":for x=1 to 18:print:next:print "q quit   k kill "  ; highway.bas:862
+644 tw=ti+120  ; highway.bas:863
+645 get k$:if k$="q" or k$=chr$(3) then print:return  ; highway.bas:865
+646 if k$="k" then @gtk  ; highway.bas:866
+647 gosub @tick:if pr then print "{147}";  ; highway.bas:867
+648 if ti<tw then @gt2  ; highway.bas:868
+649 goto @gt1  ; highway.bas:869
+650 input "kill pid";h$:v=val(h$):gosub @findp:if j>=0 then gosub @reap  ; highway.bas:871
+651 print "{147}";:goto @gt1  ; highway.bas:872
+652 if nw<2 then m$="usage: sleep seconds":goto @err  ; highway.bas:875
+653 wt=ti+60*val(w$(1))  ; highway.bas:876
+654 get k$:if k$=chr$(3) then rc=130:return  ; highway.bas:878
+655 gosub @tick:if ti<wt then @sl1  ; highway.bas:879
+656 return  ; highway.bas:880
+657 for i=0 to hc-1  ; highway.bas:883
+658 if hc>0 then l$=" "+mid$(str$(i+1),2)+"  "+hi$(i):gosub @outln  ; highway.bas:884
+659 next:return  ; highway.bas:885
+660 if om or si>0 then m$="cannot be used in a pipe":goto @err  ; highway.bas:889
+661 br=6:pg=0:a=1:u$="":if cm$="telnet" then gosub @tnopt:if rc then return  ; highway.bas:890
+662 for i=a to nw-1  ; highway.bas:891
+663 if i<nw then if len(u$)+len(w$(i))<240 then u$=u$+w$(i)+chr$(31)  ; highway.bas:892
+664 next  ; highway.bas:893
+665 if fd then gosub @svfs  ; highway.bas:894
+666 gosub @save:poke49155,br:poke49399,pg:if pg then poke49155,0:poke49398,br  ; highway.bas:895
+667 sp=49156:s$=u$:gosub @sw  ; highway.bas:896
+668 poke53297,0:close15:print "loading ";cm$;"..."  ; highway.bas:897
+669 if cm$="mini" then load"mini",8  ; highway.bas:898
+670 if cm$="telnet" then load"telnet",8  ; highway.bas:899
+671 if cm$="tinyjs" then load"tinyjs",8  ; highway.bas:900
+672 load"basic",8  ; highway.bas:901
+673 bd$=""  ; highway.bas:906
+674 if a>=nw then @to2  ; highway.bas:908
+675 if w$(a)="-s" then pg=222:a=a+1:goto @to1  ; highway.bas:909
+676 if w$(a)="-s2" then pg=223:a=a+1:goto @to1  ; highway.bas:910
+677 if w$(a)="-b" and a+1<nw then bd$=w$(a+1):a=a+2:goto @to1  ; highway.bas:911
+678 x=0:if bd$="" then bd$="300":if pg then bd$="1200"  ; highway.bas:913
+679 if pg=0 then if bd$="300" then x=6  ; highway.bas:914
+680 if pg=0 then if bd$="1200" then x=8  ; highway.bas:915
+681 if pg=0 then @to3  ; highway.bas:916
+682 if bd$="300" then x=21  ; highway.bas:917
+683 if bd$="1200" then x=23  ; highway.bas:918
+684 if bd$="2400" then x=24  ; highway.bas:919
+685 if bd$="4800" then x=26  ; highway.bas:920
+686 if bd$="9600" then x=28  ; highway.bas:921
+687 if bd$="19200" then x=30  ; highway.bas:922
+688 if bd$="38400" then x=31  ; highway.bas:923
+689 if x=0 then m$="unsupported baud rate "+bd$:goto @err  ; highway.bas:925
+690 br=x:return  ; highway.bas:926
+691 s$=str$(v):goto @sw  ; highway.bas:930
+692 gosub @sr:v=val(s$):return  ; highway.bas:932
+693 poke49152,77:poke49153,cd:poke49154,0:sp=49408  ; highway.bas:934
+694 v=nv:gosub @wn:v=ts:gosub @wn:v=id:gosub @wn:v=th:gosub @wn  ; highway.bas:935
+695 for i=0 to nv-1  ; highway.bas:936
+696 if nv>0 then s$=vn$(i):gosub @sw:s$=vv$(i):gosub @sw  ; highway.bas:937
+697 next  ; highway.bas:938
+698 for i=0 to 7:v=jk(i):gosub @wn:if jk(i) then gosub @savej  ; highway.bas:939
+699 next  ; highway.bas:940
+700 v=hc:gosub @wn  ; highway.bas:941
+701 for i=0 to hc-1  ; highway.bas:942
+702 if hc>0 then s$=hi$(i):gosub @sw  ; highway.bas:943
+703 next  ; highway.bas:944
+704 v=fs:gosub @wn  ; highway.bas:945
+705 for i=1 to fs  ; highway.bas:946
+706 if fs>0 then v=fk(i):gosub @wn:s$=fv$(i):gosub @sw:s$=fl$(i):gosub @sw  ; highway.bas:947
+707 next  ; highway.bas:948
+708 v=np:gosub @wn:v=pc:gosub @wn  ; highway.bas:949
+709 for i=0 to np-1  ; highway.bas:950
+710 if np>0 and sp<52700 then s$=q$(i):gosub @sw:v=qo(i):gosub @wn  ; highway.bas:951
+711 next:return  ; highway.bas:952
+712 v=jp(i):gosub @wn:v=js(i):gosub @wn:v=jw(i):gosub @wn:v=jm(i):gosub @wn  ; highway.bas:954
+713 s$=jn$(i):gosub @sw:s$=jc$(i):goto @sw  ; highway.bas:955
+714 cd=peek(49153):sp=49408  ; highway.bas:957
+715 gosub @rn:nv=v:gosub @rn:ts=v:gosub @rn:id=v:gosub @rn:th=v  ; highway.bas:958
+716 for i=0 to nv-1  ; highway.bas:959
+717 if nv>0 then gosub @sr:vn$(i)=s$:gosub @sr:vv$(i)=s$  ; highway.bas:960
+718 next  ; highway.bas:961
+719 for i=0 to 7:gosub @rn:jk(i)=v:if v then gosub @restj  ; highway.bas:962
+720 next  ; highway.bas:963
+721 gosub @rn:hc=v  ; highway.bas:964
+722 for i=0 to hc-1  ; highway.bas:965
+723 if hc>0 then gosub @sr:hi$(i)=s$  ; highway.bas:966
+724 next  ; highway.bas:967
+725 gosub @rn:fs=v  ; highway.bas:968
+726 for i=1 to fs  ; highway.bas:969
+727 if fs>0 then gosub @rn:fk(i)=v:gosub @sr:fv$(i)=s$:gosub @sr:fl$(i)=s$  ; highway.bas:970
+728 next  ; highway.bas:971
+729 gosub @rn:np=v:gosub @rn:pc=v  ; highway.bas:972
+730 for i=0 to np-1  ; highway.bas:973
+731 if np>0 then gosub @sr:q$(i)=s$:gosub @rn:qo(i)=v  ; highway.bas:974
+732 next:return  ; highway.bas:975
+733 gosub @rn:jp(i)=v:gosub @rn:js(i)=v:gosub @rn:jw(i)=v:gosub @rn:jm(i)=v  ; highway.bas:977
+734 gosub @sr:jn$(i)=s$:gosub @sr:jc$(i)=s$:if jk(i)=3 then jm(i)=0  ; highway.bas:978
+735 return  ; highway.bas:979
+736 n=cd:gosub @path  ; highway.bas:983
+737 print "root@c64:";p$;"$ ";c$;"{18} {146}{157}";:return  ; highway.bas:984
+738 c$="":hx=hc:gosub @prompt  ; highway.bas:986
+739 get k$:if k$<>"" then @in2  ; highway.bas:988
+740 sv$=c$:ip=1:gosub @tick:ip=0:c$=sv$:if pr then gosub @prompt  ; highway.bas:989
+741 goto @in1  ; highway.bas:990
+742 k=asc(k$)  ; highway.bas:992
+743 if k=13 then print " ":return  ; highway.bas:993
+744 if k=20 then if c$<>"" then c$=left$(c$,len(c$)-1):print " {157}{157} {157}{18} {146}{157}";  ; highway.bas:994
+745 if k=20 then @in1  ; highway.bas:995
+746 if k=145 or k=17 then @inh  ; highway.bas:996
+747 if k=3 then print " {157}^c":c$="":return  ; highway.bas:997
+748 if k=147 then print "{147}";:gosub @prompt:goto @in1  ; highway.bas:998
+749 if k=133 then k$="{179}":k=179  ; highway.bas:999
+750 if k=134 then k$="{171}":k=171  ; highway.bas:1000
+751 if k<32 or (k>127 and k<160) then @in1  ; highway.bas:1001
+752 if len(c$)>=200 then @in1  ; highway.bas:1002
+753 c$=c$+k$:print k$;:poke212,0:print "{18} {146}{157}";:goto @in1  ; highway.bas:1003
+754 if k=145 and hx>0 then hx=hx-1  ; highway.bas:1005
+755 if k=17 and hx<hc then hx=hx+1  ; highway.bas:1006
+756 print " {157}";:if c$<>"" then for i=1 to len(c$):print "{157} {157}";:next  ; highway.bas:1007
+757 c$="":if hx<hc then c$=hi$(hx)  ; highway.bas:1008
+758 print c$;"{18} {146}{157}";:poke212,0:goto @in1  ; highway.bas:1009
+759 if hc>0 then if hi$(hc-1)=c$ then return  ; highway.bas:1011
+760 if hc=10 then for i=0 to 8:hi$(i)=hi$(i+1):next:hc=9  ; highway.bas:1012
+761 hi$(hc)=c$:hc=hc+1:return  ; highway.bas:1013
+762 dim q$(59),qo(59),w$(20),wq(20),x$(19),sg$(5),ib$(120),ob$(120)  ; highway.bas:1017
+763 dim jk(7),jp(7),js(7),jw(7),jm(7),jc$(7),jn$(7),hg$(63),hi$(9)  ; highway.bas:1018
+764 dim vn$(19),vv$(19),fk(5),fv$(5),fl$(5),gf(30),so(63),cq(63),cr(63)  ; highway.bas:1019
+765 dim ak(30),ac$(30),aq(30),an(30),ba(30),bp(30),bc(30),bm(30)  ; highway.bas:1020
+766 gosub @fsinit:bl$="                                        "  ; highway.bas:1021
+767 tb=15:if peek(49152)<>77 then poke49400,peek(53297)  ; highway.bas:1022
+768 poke808,234:poke650,128:poke53280,0:poke53281,0:print "{14}{8}{153}";  ; highway.bas:1023
+769 poke53297,0:open15,8,15:poke53297,tb:id=1:th=4000:ts=ti  ; highway.bas:1024
+770 if peek(49152)=77 then @warm  ; highway.bas:1025
+771 print "{147}comix64 - booting...":gosub @ldfs  ; highway.bas:1026
+772 p$="/home":cd=0:gosub @resolve:if nd>0 then cd=nd  ; highway.bas:1027
+773 p$="/etc/profile":gosub @resolve  ; highway.bas:1028
+774 if nd>0 then c$="sh /etc/profile":np=0:pc=0:gosub @split:gosub @exec  ; highway.bas:1029
+775 goto @repl  ; highway.bas:1030
+776 gosub @ldfs:gosub @restore:poke49152,0:rc=peek(49154)  ; highway.bas:1032
+777 pc=pc+1:gosub @exec:if fd then gosub @svfs  ; highway.bas:1033
+778 gosub @readln:if c$="" then @repl  ; highway.bas:1035
+779 gosub @addh:np=0:pc=0:fs=0:gosub @split:gosub @exec  ; highway.bas:1036
+780 if fd then gosub @svfs  ; highway.bas:1037
+781 goto @repl  ; highway.bas:1038
+782 dim ft(63),fp(63),fz(63),nm$(63):ft(0)=1:return  ; lib.bas:11
+783 input#15,e,e$,y,z:return  ; lib.bas:14
+784 poke53297,0:gosub @ldfs0:poke53297,tb:return  ; lib.bas:17
+785 open1,8,2,"0:fs.tab,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:19
+786 close1:open1,8,2,"0:fs.new,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:20
+787 close1:return  ; lib.bas:21
+788 for y=1 to 63:ft(y)=0:next  ; lib.bas:23
+789 input#1,y:if y=0 then close1:return  ; lib.bas:25
+790 input#1,ft(y),fp(y),fz(y),nm$(y):goto @ld2  ; lib.bas:26
+791 poke53297,0:gosub @svfs0:poke53297,tb:return  ; lib.bas:29
+792 print#15,"s0:fs.new":open1,8,2,"0:fs.new,s,w":gosub @dskerr  ; lib.bas:31
+793 if e>19 then print "disk: ";e$:close1:return  ; lib.bas:32
+794 for y=1 to 63  ; lib.bas:33
+795 if ft(y) then print#1,y:print#1,ft(y):print#1,fp(y):print#1,fz(y):print#1,nm$(y)  ; lib.bas:34
+796 next  ; lib.bas:35
+797 print#1,0:close1:gosub @dskerr:if e>19 then print "disk: ";e$:return  ; lib.bas:36
+798 print#15,"s0:fs.tab":print#15,"r0:fs.tab=fs.new":fd=0:return  ; lib.bas:37
+799 nd=-1:for y=1 to 63  ; lib.bas:41
+800 if ft(y) then if fp(y)=pd then if nm$(y)=lf$ then nd=y:y=63  ; lib.bas:42
+801 next:return  ; lib.bas:43
+802 nd=cd:pd=fp(cd):lf$="":z$=""  ; lib.bas:47
+803 if left$(p$,1)="/" then nd=0:pd=0  ; lib.bas:48
+804 if p$="~" or left$(p$,2)="~/" then p$="/home"+mid$(p$,2):nd=0:pd=0  ; lib.bas:49
+805 for z=1 to len(p$)  ; lib.bas:50
+806 y$=mid$(p$,z,1):if y$="/" then gosub @rseg  ; lib.bas:51
+807 if y$<>"/" then z$=z$+y$  ; lib.bas:52
+808 next  ; lib.bas:53
+809 gosub @rseg:return  ; lib.bas:54
+810 if z$="" or z$="." then z$="":return  ; lib.bas:56
+811 if nd<0 then pd=-1:z$="":return  ; lib.bas:57
+812 if z$=".." then nd=fp(nd):pd=fp(nd):lf$="":z$="":return  ; lib.bas:58
+813 if ft(nd)<>1 then nd=-1:pd=-1:z$="":return  ; lib.bas:59
+814 pd=nd:lf$=z$:z$="":goto @child  ; lib.bas:60
+815 p$="/":if n=0 then return  ; lib.bas:64
+816 p$="":y=n  ; lib.bas:65
+817 if len(p$)+len(nm$(y))<250 then p$="/"+nm$(y)+p$  ; lib.bas:67
+818 y=fp(y):if y then @pth1  ; lib.bas:68
+819 return  ; lib.bas:69
+820 dn$="f"+mid$(str$(n),2):return  ; lib.bas:72
+821 nd=-1:if lf$="" then print "bad name":return  ; lib.bas:76
+822 for z=1 to len(lf$):y$=mid$(lf$,z,1)  ; lib.bas:77
+823 if y$="," or y$=":" or y$=chr$(34) or y$="*" then z=999  ; lib.bas:78
+824 next:if z>999 then print "bad name: ";lf$:return  ; lib.bas:79
+825 for y=1 to 63  ; lib.bas:80
+826 if ft(y)=0 then nd=y:y=63  ; lib.bas:81
+827 next  ; lib.bas:82
+828 if nd<0 then print "filesystem full":return  ; lib.bas:83
+829 ft(nd)=ty:fp(nd)=pd:fz(nd)=0:nm$(nd)=lf$:fd=1:return  ; lib.bas:84
+830 if ft(n)=2 and fz(n)>0 then gosub @dn:poke53297,0:print#15,"s0:"+dn$:poke53297,tb  ; lib.bas:88
+831 ft(n)=0:fd=1:return  ; lib.bas:89
+832 poke53297,0:gosub @ropen0:poke53297,tb:return  ; lib.bas:93
+833 ef=0:if fz(n)=0 then ef=1:return  ; lib.bas:95
+834 gosub @dn:open2,8,2,"0:"+dn$+",s,r":gosub @dskerr  ; lib.bas:96
+835 if e>19 then print "disk: ";e$:ef=1  ; lib.bas:97
+836 return  ; lib.bas:98
+837 l$="":hv=0:if ef then return  ; lib.bas:100
+838 hv=1:poke53297,0:gosub @rl1:poke53297,tb:return  ; lib.bas:101
+839 get#2,y$:z=st:if y$=chr$(13) then ef=z:return  ; lib.bas:103
+840 l$=l$+y$:if z then ef=1:return  ; lib.bas:104
+841 if len(l$)<250 then @rl1  ; lib.bas:105
+842 return  ; lib.bas:106
+843 poke53297,0:gosub @wopen0:poke53297,tb:return  ; lib.bas:110
+844 gosub @dn:fd=1  ; lib.bas:112
+845 if ap and fz(n)>0 then open3,8,3,"0:"+dn$+",s,a":goto @wo1  ; lib.bas:113
+846 print#15,"s0:"+dn$:fz(n)=0:open3,8,3,"0:"+dn$+",s,w"  ; lib.bas:114
+847 gosub @dskerr:if e>19 then print "disk: ";e$  ; lib.bas:116
+848 return  ; lib.bas:117
+849 poke53297,0:gosub @wline0:poke53297,tb:return  ; lib.bas:119
+850 print#3,l$;chr$(13);:fz(n)=fz(n)+len(l$)+1:return  ; lib.bas:121
+851 f=fre(0):if f<0 then f=f+65536  ; lib.bas:124
+852 return  ; lib.bas:125
+853 if s$<>"" then for z=1 to len(s$):poke sp,asc(mid$(s$,z,1)):sp=sp+1:next  ; lib.bas:129
+854 poke sp,0:sp=sp+1:return  ; lib.bas:130
+855 s$=""  ; lib.bas:132
+856 z=peek(sp):sp=sp+1:if z then s$=s$+chr$(z):goto @sr1  ; lib.bas:134
+857 return  ; lib.bas:135
+858 poke808,234:poke650,128:gosub @fsinit:tb=15:poke53297,0:open15,8,15:gosub @ldfs  ; lib.bas:139
+859 cd=peek(49153):sp=49156:gosub @sr:ar$=s$:return  ; lib.bas:140
+860 a$=""  ; lib.bas:143
+861 if ar$="" then return  ; lib.bas:145
+862 y$=left$(ar$,1):ar$=mid$(ar$,2):if y$=chr$(31) then return  ; lib.bas:146
+863 a$=a$+y$:goto @ar1  ; lib.bas:147
+864 if fd then gosub @svfs  ; lib.bas:149
+865 poke49154,rc:poke53297,0:close2:close3:close15:poke198,0  ; lib.bas:150
+866 print "loading highway...":load"highway",8  ; lib.bas:151

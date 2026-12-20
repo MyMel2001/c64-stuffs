@@ -1,0 +1,623 @@
+1 goto @main  ; tinyjs.bas:3
+2 if er then return  ; tinyjs.bas:7
+3 o=co%(ip):a=ca%(ip):ip=ip+1:if peek(198) then if peek(631)=3 then poke198,0:m$="break":goto @fail  ; tinyjs.bas:8
+4 if o>20 then on o-20 goto @o21,@o22,@o23,@o24,@o25,@o26,@o27,@o28:goto @vm  ; tinyjs.bas:9
+5 if o>10 then on o-10 goto @o11,@o12,@o13,@o14,@o15,@o16,@o17,@o18,@o19,@o20  ; tinyjs.bas:10
+6 on o goto @o1,@o2,@o3,@o4,@o5,@o6,@o7,@o8,@o9,@o10  ; tinyjs.bas:11
+7 goto @vm  ; tinyjs.bas:12
+8 if vs>59 then m$="stack overflow":goto @fail  ; tinyjs.bas:15
+9 kt%(vs)=pt:kn(vs)=pn:ks$(vs)=ps$:kr%(vs)=pr:vs=vs+1:return  ; tinyjs.bas:16
+10 pt=kt%(j):pn=kn(j):ps$=ks$(j):pr=kr%(j):goto @pu  ; tinyjs.bas:19
+11 pt=3:pn=kv(a):ps$="":gosub @pu:goto @vm  ; tinyjs.bas:21
+12 pt=4:pn=0:ps$=k$(a):gosub @pu:goto @vm  ; tinyjs.bas:23
+13 pt=2:pn=a-2:ps$="":if a<2 then pt=a:pn=0  ; tinyjs.bas:25
+14 gosub @pu:goto @vm  ; tinyjs.bas:26
+15 gosub @find:if i<0 then m$=k$(a)+" is not defined":goto @fail  ; tinyjs.bas:28
+16 pt=xt%(i):pn=xn(i):ps$=xs$(i):pr=xr%(i):gosub @pu:goto @vm  ; tinyjs.bas:29
+17 gosub @find:if i>=0 then @st  ; tinyjs.bas:31
+18 if dp>0 then m$=k$(a)+" is not defined":goto @fail  ; tinyjs.bas:32
+19 gosub @decl:i=vc-1  ; tinyjs.bas:33
+20 j=vs-1:xt%(i)=kt%(j):xn(i)=kn(j):xs$(i)=ks$(j):xr%(i)=kr%(j):goto @vm  ; tinyjs.bas:35
+21 vs=vs-1:for i=fb to vc-1  ; tinyjs.bas:37
+22 if i<vc then if xi%(i)=a then j9=i:i=999  ; tinyjs.bas:38
+23 next:if i<999 then gosub @decl:j9=vc-1  ; tinyjs.bas:39
+24 i=j9:j=vs:xt%(i)=kt%(j):xn(i)=kn(j):xs$(i)=ks$(j):xr%(i)=kr%(j):goto @vm  ; tinyjs.bas:40
+25 vs=vs-1:goto @vm  ; tinyjs.bas:42
+26 if a=12 or a=13 then @vm  ; tinyjs.bas:44
+27 vs=vs-1:j=vs-1:t1=kt%(j):t2=kt%(vs)  ; tinyjs.bas:45
+28 if a=1 then if t1<4 and t2<4 then kt%(j)=3:kn(j)=kn(j)+kn(vs):goto @vm  ; tinyjs.bas:46
+29 if a=1 then vt=t1:vn=kn(j):vs$=ks$(j):vr=kr%(j):gosub @tos:c1$=o$  ; tinyjs.bas:47
+30 if a=1 then vt=t2:vn=kn(vs):vs$=ks$(vs):vr=kr%(vs):gosub @tos  ; tinyjs.bas:48
+31 if a=1 then kt%(j)=4:ks$(j)=left$(c1$,255-len(o$))+o$:goto @vm  ; tinyjs.bas:49
+32 if a=6 or a=7 or a>13 then @cmpeq  ; tinyjs.bas:50
+33 kt%(j)=3  ; tinyjs.bas:51
+34 if a=2 then kn(j)=kn(j)-kn(vs):goto @vm  ; tinyjs.bas:52
+35 if a=3 then kn(j)=kn(j)*kn(vs):goto @vm  ; tinyjs.bas:53
+36 if a>5 then @cmprel  ; tinyjs.bas:54
+37 if kn(vs)=0 then m$="divide by zero":goto @fail  ; tinyjs.bas:55
+38 if a=4 then kn(j)=kn(j)/kn(vs):goto @vm  ; tinyjs.bas:56
+39 kn(j)=kn(j)-int(kn(j)/kn(vs))*kn(vs):goto @vm  ; tinyjs.bas:57
+40 kt%(j)=2:if t1=4 and t2=4 then @cmpstr  ; tinyjs.bas:59
+41 x=kn(j):y=kn(vs)  ; tinyjs.bas:60
+42 if a=8 then kn(j)=-(x<y)  ; tinyjs.bas:61
+43 if a=9 then kn(j)=-(x>y)  ; tinyjs.bas:62
+44 if a=10 then kn(j)=-(x<=y)  ; tinyjs.bas:63
+45 if a=11 then kn(j)=-(x>=y)  ; tinyjs.bas:64
+46 goto @vm  ; tinyjs.bas:65
+47 x$=ks$(j):y$=ks$(vs)  ; tinyjs.bas:67
+48 if a=8 then kn(j)=-(x$<y$)  ; tinyjs.bas:68
+49 if a=9 then kn(j)=-(x$>y$)  ; tinyjs.bas:69
+50 if a=10 then kn(j)=-(x$<=y$)  ; tinyjs.bas:70
+51 if a=11 then kn(j)=-(x$>=y$)  ; tinyjs.bas:71
+52 goto @vm  ; tinyjs.bas:72
+53 x=0:if t1=4 and t2=4 then x=-(ks$(j)=ks$(vs)):goto @ce2  ; tinyjs.bas:74
+54 if t1=t2 then x=-(kn(j)=kn(vs)):goto @ce2  ; tinyjs.bas:75
+55 if a<14 then if t1<2 and t2<2 then x=1  ; tinyjs.bas:76
+56 if a<14 then if t1=4 and (t2=3 or t2=2) then x=-(val(ks$(j))=kn(vs))  ; tinyjs.bas:77
+57 if a<14 then if t2=4 and (t1=3 or t1=2) then x=-(val(ks$(vs))=kn(j))  ; tinyjs.bas:78
+58 if a=7 or a=15 then x=1-x  ; tinyjs.bas:80
+59 kt%(j)=2:kn(j)=x:goto @vm  ; tinyjs.bas:81
+60 j=vs-1:gosub @truth:kt%(j)=2:kn(j)=1-x:goto @vm  ; tinyjs.bas:83
+61 j=vs-1:kt%(j)=3:kn(j)=-kn(j):goto @vm  ; tinyjs.bas:85
+62 ip=a:goto @vm  ; tinyjs.bas:87
+63 vs=vs-1:j=vs:gosub @truth:if x=0 then ip=a  ; tinyjs.bas:89
+64 goto @vm  ; tinyjs.bas:90
+65 j=vs-1:gosub @truth:if x=0 then ip=a:goto @vm  ; tinyjs.bas:92
+66 vs=vs-1:goto @vm  ; tinyjs.bas:93
+67 j=vs-1:gosub @truth:if x=1 then ip=a:goto @vm  ; tinyjs.bas:95
+68 vs=vs-1:goto @vm  ; tinyjs.bas:96
+69 j=vs-a-1:if kt%(j)=7 then @builtin  ; tinyjs.bas:99
+70 if kt%(j)<>6 then m$="not a function":goto @fail  ; tinyjs.bas:100
+71 if dp>29 then m$="recursion too deep":goto @fail  ; tinyjs.bas:101
+72 rt(dp)=ip:rv(dp)=vc:rb(dp)=fb:rm%(dp)=0:dp=dp+1:fb=vc  ; tinyjs.bas:102
+73 en=kn(j):np=ca%(en):ar=a:bz=j+1  ; tinyjs.bas:103
+74 if np>0 then for q=0 to np-1:gosub @param:next  ; tinyjs.bas:104
+75 vs=vs-ar-1:ip=en+1+np:goto @vm  ; tinyjs.bas:105
+76 a=ca%(en+1+q):gosub @decl:i=vc-1:if q>=ar then return  ; tinyjs.bas:107
+77 j=bz+q:xt%(i)=kt%(j):xn(i)=kn(j):xs$(i)=ks$(j):xr%(i)=kr%(j):return  ; tinyjs.bas:108
+78 dp=dp-1:ip=rt(dp):vc=rv(dp):fb=rb(dp):if rm%(dp)=0 then @vm  ; tinyjs.bas:110
+79 m=rm%(dp)-1:vs=vs-1:ob=mo%(m):u$="exports":gosub @hfind  ; tinyjs.bas:111
+80 pt=0:pn=0:ps$="":pr=0:if i>=0 then pt=ht%(i):pn=hn(i):ps$=hs$(i):pr=hr%(i)  ; tinyjs.bas:112
+81 mt%(m)=pt:mv(m)=pn:mf%(m)=2:gosub @pu:goto @vm  ; tinyjs.bas:113
+82 vs=vs-2:j=vs:t=kt%(j):u$=ks$(j+1):if kt%(j+1)=3 then u$=mid$(str$(kn(j+1)),2)  ; tinyjs.bas:116
+83 pt=0:pn=0:ps$="":pr=0  ; tinyjs.bas:117
+84 if t=4 then @gpstr  ; tinyjs.bas:118
+85 if t=5 then @gpobj  ; tinyjs.bas:119
+86 if t=7 and kn(j)=8 and u$="fromCharCode" then pt=7:pn=22:goto @gp9  ; tinyjs.bas:120
+87 m$="cannot read "+u$+" of non-object":goto @fail  ; tinyjs.bas:121
+88 h$=ks$(j):if u$="length" then pt=3:pn=len(h$):goto @gp9  ; tinyjs.bas:123
+89 if kt%(j+1)=3 then x=kn(j+1):if x>=0 and x<len(h$) then pt=4:ps$=mid$(h$,x+1,1)  ; tinyjs.bas:124
+90 if kt%(j+1)=3 then @gp9  ; tinyjs.bas:125
+91 if u$="toUpperCase" then pn=20  ; tinyjs.bas:126
+92 if u$="toLowerCase" then pn=21  ; tinyjs.bas:127
+93 if u$="indexOf" then pn=11  ; tinyjs.bas:128
+94 if u$="substring" then pn=12  ; tinyjs.bas:129
+95 if u$="charAt" then pn=13  ; tinyjs.bas:130
+96 if u$="charCodeAt" then pn=14  ; tinyjs.bas:131
+97 if pn then pt=7:ps$=h$  ; tinyjs.bas:132
+98 goto @gp9  ; tinyjs.bas:133
+99 ob=kn(j):if aa%(ob)=0 then @gpfind  ; tinyjs.bas:135
+100 if u$="length" then pt=3:pn=al%(ob):goto @gp9  ; tinyjs.bas:136
+101 if u$="push" then pn=10  ; tinyjs.bas:137
+102 if u$="pop" then pn=15  ; tinyjs.bas:138
+103 if u$="join" then pn=16  ; tinyjs.bas:139
+104 if u$="indexOf" then pn=11  ; tinyjs.bas:140
+105 if pn then pt=7:pr=ob:goto @gp9  ; tinyjs.bas:141
+106 gosub @hfind:if i>=0 then pt=ht%(i):pn=hn(i):ps$=hs$(i):pr=hr%(i)  ; tinyjs.bas:143
+107 gosub @pu:goto @vm  ; tinyjs.bas:145
+108 vs=vs-3:j=vs:if kt%(j)<>5 then m$="cannot set property":goto @fail  ; tinyjs.bas:148
+109 ob=kn(j):u$=ks$(j+1):if kt%(j+1)=3 then u$=mid$(str$(kn(j+1)),2)  ; tinyjs.bas:149
+110 j=vs+2:gosub @hset:if er then return  ; tinyjs.bas:150
+111 if aa%(ob) and kt%(vs+1)=3 then if kn(vs+1)>=al%(ob) then al%(ob)=kn(vs+1)+1  ; tinyjs.bas:151
+112 gosub @pc:goto @vm  ; tinyjs.bas:152
+113 if hc=0 then i=-1:return  ; tinyjs.bas:155
+114 for i=0 to hc-1  ; tinyjs.bas:156
+115 if ho%(i)=ob then if hk$(i)=u$ then j9=i:i=999  ; tinyjs.bas:157
+116 next:if i>999 then i=j9:return  ; tinyjs.bas:158
+117 i=-1:return  ; tinyjs.bas:159
+118 gosub @hfind:if i<0 then if hc>119 then m$="out of object memory":goto @fail  ; tinyjs.bas:162
+119 if i<0 then i=hc:hc=hc+1:ho%(i)=ob:hk$(i)=u$  ; tinyjs.bas:163
+120 ht%(i)=kt%(j):hn(i)=kn(j):hs$(i)=ks$(j):hr%(i)=kr%(j):return  ; tinyjs.bas:164
+121 if oi>59 then m$="too many objects":goto @fail  ; tinyjs.bas:166
+122 oi=oi+1:ob=oi:aa%(ob)=0:al%(ob)=0:return  ; tinyjs.bas:167
+123 gosub @newobj:if er then return  ; tinyjs.bas:169
+124 aa%(ob)=1:al%(ob)=a:vs=vs-a  ; tinyjs.bas:170
+125 if a>0 then for q=0 to a-1:u$=mid$(str$(q),2):j=vs+q:gosub @hset:next  ; tinyjs.bas:171
+126 pt=5:pn=ob:ps$="":gosub @pu:goto @vm  ; tinyjs.bas:172
+127 gosub @newobj:if er then return  ; tinyjs.bas:174
+128 vs=vs-2*a  ; tinyjs.bas:175
+129 if a>0 then for q=0 to a-1:u$=ks$(vs+2*q):j=vs+2*q+1:gosub @hset:next  ; tinyjs.bas:176
+130 pt=5:pn=ob:ps$="":gosub @pu:goto @vm  ; tinyjs.bas:177
+131 pt=6:pn=a:ps$="":gosub @pu:goto @vm  ; tinyjs.bas:179
+132 return  ; tinyjs.bas:181
+133 j=vs-2:gosub @pc:j=vs-2:gosub @pc:goto @vm  ; tinyjs.bas:183
+134 if mf%(a)=2 then pt=mt%(a):pn=mv(a):ps$="":gosub @pu:goto @vm  ; tinyjs.bas:186
+135 if mf%(a)=1 then m$="cyclic require":goto @fail  ; tinyjs.bas:187
+136 mf%(a)=1:gosub @newobj:mm=ob:gosub @newobj:mo%(a)=ob  ; tinyjs.bas:188
+137 j=59:kt%(j)=5:kn(j)=ob:ks$(j)="":ex=ob:ob=mm:u$="exports":gosub @hset  ; tinyjs.bas:190
+138 rt(dp)=ip:rv(dp)=vc:rb(dp)=fb:rm%(dp)=1:dp=dp+1:fb=vc  ; tinyjs.bas:191
+139 u$="module":gosub @kadd:a9=a:a=x:gosub @decl:xt%(vc-1)=5:xn(vc-1)=mm  ; tinyjs.bas:192
+140 u$="exports":gosub @kadd:a=x:gosub @decl:xt%(vc-1)=5:xn(vc-1)=ex  ; tinyjs.bas:193
+141 a=a9:rm%(dp-1)=a+1:mo%(a)=mm:ip=mp(a)+1:goto @vm  ; tinyjs.bas:194
+142 j=vs-1:t=kt%(j):h$="object":if t=0 then h$="undefined"  ; tinyjs.bas:196
+143 if t=2 then h$="boolean"  ; tinyjs.bas:197
+144 if t=3 then h$="number"  ; tinyjs.bas:198
+145 if t=4 then h$="string"  ; tinyjs.bas:199
+146 if t>5 then h$="function"  ; tinyjs.bas:200
+147 kt%(j)=4:ks$(j)=h$:goto @vm  ; tinyjs.bas:201
+148 goto @vm  ; tinyjs.bas:203
+149 j=vs-1:gosub @pc:goto @vm  ; tinyjs.bas:205
+150 vs=vs-1:j=vs:if kt%(j)=0 then @vm  ; tinyjs.bas:207
+151 gosub @slot:gosub @tos:print o$:goto @vm  ; tinyjs.bas:208
+152 t=kt%(j):x=1:if t<2 then x=0  ; tinyjs.bas:211
+153 if t=2 or t=3 then x=-(kn(j)<>0)  ; tinyjs.bas:212
+154 if t=4 then x=-(ks$(j)<>"")  ; tinyjs.bas:213
+155 return  ; tinyjs.bas:214
+156 if vc>fb then for i=vc-1 to fb step -1:if xi%(i)<>a then next:goto @fi2  ; tinyjs.bas:216
+157 if vc>fb then return  ; tinyjs.bas:217
+158 if dp=0 then i=-1:return  ; tinyjs.bas:219
+159 g=rv(0):if g>0 then for i=g-1 to 0 step -1:if xi%(i)<>a then next:goto @fi3  ; tinyjs.bas:220
+160 if g>0 then return  ; tinyjs.bas:221
+161 i=-1:return  ; tinyjs.bas:223
+162 if vc>89 then m$="too many variables":goto @fail  ; tinyjs.bas:225
+163 xi%(vc)=a:xt%(vc)=0:xn(vc)=0:xs$(vc)="":xr%(vc)=0:vc=vc+1:return  ; tinyjs.bas:226
+164 vt=kt%(j):vn=kn(j):vs$=ks$(j):vr=kr%(j):return  ; tinyjs.bas:229
+165 if vt=4 then o$=vs$:return  ; tinyjs.bas:232
+166 if vt=3 then o$=str$(vn):if vn>=0 then o$=mid$(o$,2)  ; tinyjs.bas:233
+167 if vt=3 then return  ; tinyjs.bas:234
+168 if vt=0 then o$="undefined":return  ; tinyjs.bas:235
+169 if vt=1 then o$="null":return  ; tinyjs.bas:236
+170 if vt=2 then o$="false":if vn then o$="true"  ; tinyjs.bas:237
+171 if vt=2 then return  ; tinyjs.bas:238
+172 if vt>5 then o$="function":return  ; tinyjs.bas:239
+173 ob=vn:if aa%(ob)=0 then o$="[object]":return  ; tinyjs.bas:240
+174 h$="":if al%(ob)=0 then o$="":return  ; tinyjs.bas:241
+175 for q7=0 to al%(ob)-1:u$=mid$(str$(q7),2):gosub @hfind:o$=""  ; tinyjs.bas:242
+176 if i>=0 then if ht%(i)=4 then o$=hs$(i)  ; tinyjs.bas:243
+177 if i>=0 then if ht%(i)=3 or ht%(i)=2 then o$=mid$(str$(hn(i)),2)  ; tinyjs.bas:244
+178 if i>=0 then if ht%(i)=5 then o$="[obj]"  ; tinyjs.bas:245
+179 if q7>0 then h$=h$+","  ; tinyjs.bas:246
+180 if len(h$)+len(o$)<250 then h$=h$+o$  ; tinyjs.bas:247
+181 next:o$=h$:return  ; tinyjs.bas:248
+182 b=kn(j):rc$=ks$(j):ro=kr%(j):bz=j+1  ; tinyjs.bas:252
+183 pt=0:pn=0:ps$="":pr=0  ; tinyjs.bas:253
+184 a$="":x=0:if a>0 then j=bz:gosub @slot:gosub @tos:a$=o$:x=kn(j)  ; tinyjs.bas:254
+185 y=0:b$="":if a>1 then j=bz+1:gosub @slot:gosub @tos:b$=o$:y=kn(j)  ; tinyjs.bas:255
+186 if b=1 then @blog  ; tinyjs.bas:256
+187 if b=4 then pt=3:pn=int(x)  ; tinyjs.bas:257
+188 if b=5 then pt=3:pn=abs(x)  ; tinyjs.bas:258
+189 if b=6 then pt=3:pn=rnd(1)  ; tinyjs.bas:259
+190 if b=7 then pt=3:pn=sqr(abs(x))  ; tinyjs.bas:260
+191 if b=8 then pt=4:ps$=a$  ; tinyjs.bas:261
+192 if b=9 then pt=3:pn=val(a$)  ; tinyjs.bas:262
+193 if b=10 then @bpush  ; tinyjs.bas:263
+194 if b=11 then @bindex  ; tinyjs.bas:264
+195 if b=12 then pt=4:if a<2 then y=len(rc$)  ; tinyjs.bas:265
+196 if b=12 then if y>x then ps$=mid$(rc$,x+1,y-x)  ; tinyjs.bas:266
+197 if b=13 then pt=4:ps$=mid$(rc$,x+1,1)  ; tinyjs.bas:267
+198 if b=14 then pt=3:pn=asc(mid$(rc$,x+1,1)+chr$(0))  ; tinyjs.bas:268
+199 if b=15 then @bpop  ; tinyjs.bas:269
+200 if b=16 then @bjoin  ; tinyjs.bas:270
+201 if b=17 then @bread  ; tinyjs.bas:271
+202 if b=18 then @bwrite  ; tinyjs.bas:272
+203 if b=19 then p$=a$:gosub @resolve:pt=2:pn=-(nd>=0)  ; tinyjs.bas:273
+204 if b=20 or b=21 then @bcase  ; tinyjs.bas:274
+205 if b=22 then pt=4:ps$=chr$(x and 255)  ; tinyjs.bas:275
+206 if b=23 then print a$;:gosub @inln:pt=4:ps$=l$  ; tinyjs.bas:276
+207 vs=bz-1:gosub @pu:goto @vm  ; tinyjs.bas:278
+208 h$="":if a=0 then print:goto @bret  ; tinyjs.bas:280
+209 for q=0 to a-1:j=bz+q:gosub @slot:gosub @tos:print o$;:poke212,0  ; tinyjs.bas:281
+210 if q<a-1 then print " ";  ; tinyjs.bas:282
+211 next:print:goto @bret  ; tinyjs.bas:283
+212 ob=ro:u$=mid$(str$(al%(ob)),2):j=bz:gosub @hset:al%(ob)=al%(ob)+1:pt=3:pn=al%(ob):goto @bret  ; tinyjs.bas:285
+213 ob=ro:if al%(ob)=0 then @bret  ; tinyjs.bas:287
+214 al%(ob)=al%(ob)-1:u$=mid$(str$(al%(ob)),2):gosub @hfind:if i>=0 then pt=ht%(i):pn=hn(i):ps$=hs$(i):pr=hr%(i)  ; tinyjs.bas:288
+215 goto @bret  ; tinyjs.bas:289
+216 pt=3:pn=-1:if ro=0 then @bis  ; tinyjs.bas:291
+217 ob=ro:if al%(ob)>0 then for q=0 to al%(ob)-1:u$=mid$(str$(q),2):gosub @hfind:gosub @bim:next  ; tinyjs.bas:292
+218 goto @bret  ; tinyjs.bas:293
+219 if i<0 or pn>=0 then return  ; tinyjs.bas:295
+220 j=bz:if kt%(j)<>ht%(i) then return  ; tinyjs.bas:296
+221 if kt%(j)=4 then if hs$(i)=ks$(j) then pn=q  ; tinyjs.bas:297
+222 if kt%(j)<>4 then if hn(i)=kn(j) then pn=q  ; tinyjs.bas:298
+223 return  ; tinyjs.bas:299
+224 m=len(a$):if m=0 then pn=0:goto @bret  ; tinyjs.bas:301
+225 for q=1 to len(rc$)-m+1  ; tinyjs.bas:302
+226 if mid$(rc$,q,m)=a$ then pn=q-1:q=999  ; tinyjs.bas:303
+227 next:goto @bret  ; tinyjs.bas:304
+228 if a=0 then a$=","  ; tinyjs.bas:306
+229 h$="":ob=ro:if al%(ob)=0 then pt=4:goto @bret  ; tinyjs.bas:307
+230 for q=0 to al%(ob)-1:u$=mid$(str$(q),2):gosub @hfind:vt=0:if i>=0 then vt=ht%(i):vn=hn(i):vs$=hs$(i)  ; tinyjs.bas:308
+231 if vt=5 then vt=4:vs$="[obj]"  ; tinyjs.bas:309
+232 gosub @tos  ; tinyjs.bas:310
+233 if q>0 and len(h$)+len(a$)<250 then h$=h$+a$  ; tinyjs.bas:311
+234 if len(h$)+len(o$)<250 then h$=h$+o$  ; tinyjs.bas:312
+235 next:pt=4:ps$=h$:goto @bret  ; tinyjs.bas:313
+236 h$="":for q=1 to len(rc$):x=asc(mid$(rc$,q,1))  ; tinyjs.bas:315
+237 if b=20 and x>64 and x<91 then x=x+128  ; tinyjs.bas:316
+238 if b=21 and x>192 and x<219 then x=x-128  ; tinyjs.bas:317
+239 h$=h$+chr$(x):next:pt=4:ps$=h$:goto @bret  ; tinyjs.bas:318
+240 p$=a$:gosub @resolve:if nd<1 then m$="no such file: "+a$:goto @fail  ; tinyjs.bas:320
+241 n=nd:gosub @ropen:h$=""  ; tinyjs.bas:321
+242 gosub @rline:if hv then if len(h$)+len(l$)<254 then h$=h$+l$+chr$(13):goto @br1  ; tinyjs.bas:323
+243 poke53297,0:close2:poke53297,tb:pt=4:ps$=h$:goto @bret  ; tinyjs.bas:324
+244 p$=a$:gosub @resolve:if nd<0 and pd>=0 then ty=2:gosub @mknode  ; tinyjs.bas:326
+245 if nd<1 then m$="cannot write "+a$:goto @fail  ; tinyjs.bas:327
+246 if ft(nd)<>2 then m$="is a folder: "+a$:goto @fail  ; tinyjs.bas:328
+247 n=nd:ap=0:gosub @wopen:l$="":for q=1 to len(b$):u$=mid$(b$,q,1):if u$<>chr$(13) then l$=l$+u$:goto @bw2  ; tinyjs.bas:329
+248 gosub @wline:l$=""  ; tinyjs.bas:330
+249 next:if l$<>"" then gosub @wline  ; tinyjs.bas:332
+250 poke53297,0:close3:poke53297,tb:goto @bret  ; tinyjs.bas:333
+251 er=1:print:print "error: ";m$:if cp then print "line";li+1  ; tinyjs.bas:336
+252 tt=0:tk$="":return  ; tinyjs.bas:337
+253 if er then tt=0:tk$="":return  ; tinyjs.bas:341
+254 if li>=nl then tt=0:tk$="":return  ; tinyjs.bas:343
+255 if ci>len(sr$(li)) then li=li+1:ci=1:goto @nx1  ; tinyjs.bas:344
+256 k$=mid$(sr$(li),ci,1):ci=ci+1:if k$=" " then @nx1  ; tinyjs.bas:345
+257 j$=mid$(sr$(li),ci,1)  ; tinyjs.bas:346
+258 if bc then if k$="*" and j$="/" then bc=0:ci=ci+1  ; tinyjs.bas:347
+259 if bc then @nx1  ; tinyjs.bas:348
+260 if k$="/" and j$="/" then li=li+1:ci=1:goto @nx1  ; tinyjs.bas:349
+261 if k$="/" and j$="*" then bc=1:ci=ci+1:goto @nx1  ; tinyjs.bas:350
+262 tk$=k$  ; tinyjs.bas:351
+263 if k$>="0" and k$<="9" then @lxnum  ; tinyjs.bas:352
+264 if (k$>="a" and k$<="z") or (k$>="{193}" and k$<="{218}") or k$="_" or k$="$" then @lxname  ; tinyjs.bas:353
+265 if k$=chr$(34) or k$="'" then @lxstr  ; tinyjs.bas:354
+266 tt=4:if k$="<" and j$="%" then tk$="{":ci=ci+1:return  ; tinyjs.bas:355
+267 if k$="%" and j$=">" then tk$="}":ci=ci+1:return  ; tinyjs.bas:356
+268 if k$="{125}" or k$="{124}" then tk$="{221}":k$=tk$  ; tinyjs.bas:357
+269 if j$="{125}" or j$="{124}" then j$="{221}"  ; tinyjs.bas:358
+270 h$=k$+j$  ; tinyjs.bas:359
+271 if h$="==" or h$="!=" or h$="<=" or h$=">=" or h$="&&" or h$="||" then tk$=h$:ci=ci+1  ; tinyjs.bas:360
+272 if h$="++" or h$="--" or h$="+=" or h$="-=" or h$="*=" or h$="/=" then tk$=h$:ci=ci+1  ; tinyjs.bas:361
+273 if tk$="==" or tk$="!=" then if mid$(sr$(li),ci,1)="=" then tk$=tk$+"=":ci=ci+1  ; tinyjs.bas:362
+274 return  ; tinyjs.bas:363
+275 j$=mid$(sr$(li),ci,1):if (j$>="0" and j$<="9") or j$="." then tk$=tk$+j$:ci=ci+1:goto @lxnum  ; tinyjs.bas:365
+276 tt=1:return  ; tinyjs.bas:366
+277 j$=mid$(sr$(li),ci,1):if (j$>="a" and j$<="z") or (j$>="{193}" and j$<="{218}") then tk$=tk$+j$:ci=ci+1:goto @lxname  ; tinyjs.bas:368
+278 if (j$>="0" and j$<="9") or j$="_" or j$="$" then tk$=tk$+j$:ci=ci+1:goto @lxname  ; tinyjs.bas:369
+279 tt=3:return  ; tinyjs.bas:370
+280 tt=2:q$=k$:tk$=""  ; tinyjs.bas:372
+281 if ci>len(sr$(li)) then m$="unterminated string":goto @fail  ; tinyjs.bas:374
+282 j$=mid$(sr$(li),ci,1):ci=ci+1:if j$=q$ then return  ; tinyjs.bas:375
+283 if j$="{92}" then j$=mid$(sr$(li),ci,1):ci=ci+1:if j$="n" then j$=chr$(13)  ; tinyjs.bas:376
+284 tk$=tk$+j$:goto @ls1  ; tinyjs.bas:377
+285 if kc>0 then for x=0 to kc-1:if k$(x)<>u$ then next:goto @ka2  ; tinyjs.bas:382
+286 if kc>0 then return  ; tinyjs.bas:383
+287 if kc>119 then m$="too many names":x=0:goto @fail  ; tinyjs.bas:385
+288 x=kc:k$(x)=u$:kc=kc+1:return  ; tinyjs.bas:386
+289 if pc>699 then m$="program too big":goto @fail  ; tinyjs.bas:389
+290 co%(pc)=o:ca%(pc)=a:pc=pc+1:return  ; tinyjs.bas:390
+291 if cs>59 then m$="too deeply nested":goto @fail  ; tinyjs.bas:392
+292 cs(cs)=v:cs=cs+1:return  ; tinyjs.bas:393
+293 if cs>0 then cs=cs-1:v=cs(cs)  ; tinyjs.bas:395
+294 return  ; tinyjs.bas:396
+295 if tk$<>w$ or tt=2 then m$="expected "+w$+" got "+tk$:goto @fail  ; tinyjs.bas:398
+296 goto @nx  ; tinyjs.bas:399
+297 if tk$=";" and tt=4 then goto @nx  ; tinyjs.bas:401
+298 return  ; tinyjs.bas:402
+299 gosub @bin:if tt<>4 then return  ; tinyjs.bas:405
+300 bo=0:if tk$="+=" then bo=1  ; tinyjs.bas:406
+301 if tk$="-=" then bo=2  ; tinyjs.bas:407
+302 if tk$="*=" then bo=3  ; tinyjs.bas:408
+303 if tk$="/=" then bo=4  ; tinyjs.bas:409
+304 if bo=0 and tk$<>"=" then return  ; tinyjs.bas:410
+305 if pc=0 then m$="bad assignment":goto @fail  ; tinyjs.bas:411
+306 o=co%(pc-1):na=ca%(pc-1):if o<>4 and o<>17 then m$="bad assignment":goto @fail  ; tinyjs.bas:412
+307 pc=pc-1:if o=17 then na=-1  ; tinyjs.bas:413
+308 if bo and na>=0 then o=4:a=na:gosub @em  ; tinyjs.bas:414
+309 if bo and na<0 then o=23:a=0:gosub @em:o=17:gosub @em  ; tinyjs.bas:415
+310 v=na:gosub @push:v=bo:gosub @push:gosub @nx:gosub @ex  ; tinyjs.bas:416
+311 gosub @pop:bo=v:gosub @pop:na=v  ; tinyjs.bas:417
+312 if bo then o=8:a=bo:gosub @em  ; tinyjs.bas:418
+313 o=5:a=na:if na<0 then o=18:a=0  ; tinyjs.bas:419
+314 goto @em  ; tinyjs.bas:420
+315 v=os:gosub @push:gosub @unary  ; tinyjs.bas:423
+316 gosub @prec  ; tinyjs.bas:425
+317 gosub @pop:bs=v:gosub @push  ; tinyjs.bas:427
+318 if os>bs then if op%(os-1)>=p then gosub @reduce:goto @bi2  ; tinyjs.bas:428
+319 if p=0 then gosub @pop:return  ; tinyjs.bas:429
+320 oa=-1:if bo=12 then o=13:a=0:gosub @em:oa=pc-1  ; tinyjs.bas:430
+321 if bo=13 then o=14:a=0:gosub @em:oa=pc-1  ; tinyjs.bas:431
+322 if os>29 then m$="expression too complex":goto @fail  ; tinyjs.bas:432
+323 oc%(os)=bo:op%(os)=p:ox%(os)=oa:os=os+1:gosub @nx:gosub @unary:goto @bi1  ; tinyjs.bas:433
+324 os=os-1:r8=oc%(os):if r8=12 or r8=13 then ca%(ox%(os))=pc:return  ; tinyjs.bas:435
+325 o=8:a=r8:goto @em  ; tinyjs.bas:436
+326 p=0:bo=0:if tt<>4 then return  ; tinyjs.bas:438
+327 if tk$="||" then p=1:bo=13  ; tinyjs.bas:439
+328 if tk$="&&" then p=2:bo=12  ; tinyjs.bas:440
+329 if tk$="==" then p=3:bo=6  ; tinyjs.bas:441
+330 if tk$="!=" then p=3:bo=7  ; tinyjs.bas:442
+331 if tk$="===" then p=3:bo=14  ; tinyjs.bas:443
+332 if tk$="!==" then p=3:bo=15  ; tinyjs.bas:444
+333 if tk$="<" then p=4:bo=8  ; tinyjs.bas:445
+334 if tk$=">" then p=4:bo=9  ; tinyjs.bas:446
+335 if tk$="<=" then p=4:bo=10  ; tinyjs.bas:447
+336 if tk$=">=" then p=4:bo=11  ; tinyjs.bas:448
+337 if tk$="+" then p=5:bo=1  ; tinyjs.bas:449
+338 if tk$="-" then p=5:bo=2  ; tinyjs.bas:450
+339 if tk$="*" then p=6:bo=3  ; tinyjs.bas:451
+340 if tk$="/" then p=6:bo=4  ; tinyjs.bas:452
+341 if tk$="%" then p=6:bo=5  ; tinyjs.bas:453
+342 return  ; tinyjs.bas:454
+343 v=0:if tt=4 and tk$="!" then v=9  ; tinyjs.bas:456
+344 if tt=4 and tk$="-" then v=10  ; tinyjs.bas:457
+345 if tt=3 and tk$="typeof" then v=25  ; tinyjs.bas:458
+346 if v then gosub @push:gosub @nx:gosub @unary:gosub @pop:o=v:a=0:goto @em  ; tinyjs.bas:459
+347 if tt<>4 or (tk$<>"++" and tk$<>"--") then @post  ; tinyjs.bas:460
+348 v=1:if tk$="--" then v=2  ; tinyjs.bas:461
+349 gosub @push:gosub @nx:gosub @post:gosub @pop:bo=v  ; tinyjs.bas:462
+350 o=co%(pc-1):na=ca%(pc-1):if o<>4 and o<>17 then m$="bad ++":goto @fail  ; tinyjs.bas:463
+351 if o=17 then pc=pc-1:o=23:a=0:gosub @em:o=17:gosub @em  ; tinyjs.bas:464
+352 u$="#1":gosub @kadd:kv(x)=1:o=1:a=x:gosub @em:o=8:a=bo:gosub @em  ; tinyjs.bas:465
+353 if co%(pc-3)=17 then o=18:a=0:goto @em  ; tinyjs.bas:466
+354 o=5:a=na:goto @em  ; tinyjs.bas:467
+355 gosub @primary  ; tinyjs.bas:469
+356 if tt<>4 then return  ; tinyjs.bas:471
+357 if tk$="(" then @pocall  ; tinyjs.bas:472
+358 if tk$="[" then gosub @nx:gosub @ex:w$="]":gosub @expect:o=17:a=0:gosub @em:goto @po1  ; tinyjs.bas:473
+359 if tk$="." then gosub @nx:u$=tk$:gosub @kadd:o=2:a=x:gosub @em:o=17:a=0:gosub @em:gosub @nx:goto @po1  ; tinyjs.bas:474
+360 if tk$<>"++" and tk$<>"--" then return  ; tinyjs.bas:475
+361 bo=1:if tk$="--" then bo=2  ; tinyjs.bas:476
+362 u$="#1":gosub @kadd:kv(x)=1:o1=x:gosub @nx  ; tinyjs.bas:477
+363 o=co%(pc-1):na=ca%(pc-1):if o<>4 and o<>17 then m$="bad ++":goto @fail  ; tinyjs.bas:478
+364 if o=17 then @pomem  ; tinyjs.bas:479
+365 o=27:a=0:gosub @em:o=1:a=o1:gosub @em:o=8:a=bo:gosub @em:o=5:a=na:gosub @em:o=7:goto @em  ; tinyjs.bas:480
+366 pc=pc-1:o=23:a=0:gosub @em:o=17:gosub @em:o=1:a=o1:gosub @em:o=8:a=bo:gosub @em  ; tinyjs.bas:482
+367 o=18:a=0:gosub @em:o=1:a=o1:gosub @em:o=8:a=3-bo:goto @em  ; tinyjs.bas:483
+368 gosub @nx:v=0:gosub @push  ; tinyjs.bas:485
+369 if tk$=")" and tt=4 then @poc2  ; tinyjs.bas:486
+370 gosub @ex:gosub @pop:v=v+1:gosub @push  ; tinyjs.bas:488
+371 if tk$="," and tt=4 then gosub @nx:goto @poc1  ; tinyjs.bas:489
+372 w$=")":gosub @expect:gosub @pop:o=15:a=v:gosub @em:goto @po1  ; tinyjs.bas:491
+373 if tt=1 then u$="#"+tk$:gosub @kadd:kv(x)=val(tk$):o=1:a=x:gosub @em:goto @nx  ; tinyjs.bas:493
+374 if tt=2 then u$=tk$:gosub @kadd:o=2:a=x:gosub @em:goto @nx  ; tinyjs.bas:494
+375 if tt=3 then @prname  ; tinyjs.bas:495
+376 if tk$="(" then gosub @nx:gosub @ex:w$=")":goto @expect  ; tinyjs.bas:496
+377 if tk$="[" then @prarr  ; tinyjs.bas:497
+378 if tk$="{" then @probj  ; tinyjs.bas:498
+379 m$="unexpected "+tk$:goto @fail  ; tinyjs.bas:499
+380 v=-1:if tk$="undefined" then v=0  ; tinyjs.bas:501
+381 if tk$="null" then v=1  ; tinyjs.bas:502
+382 if tk$="false" then v=2  ; tinyjs.bas:503
+383 if tk$="true" then v=3  ; tinyjs.bas:504
+384 if v>=0 then o=3:a=v:gosub @em:goto @nx  ; tinyjs.bas:505
+385 if tk$="function" then gosub @nx:goto @fnbody  ; tinyjs.bas:506
+386 if tk$="require" then @prreq  ; tinyjs.bas:507
+387 u$=tk$:gosub @kadd:o=4:a=x:gosub @em:goto @nx  ; tinyjs.bas:508
+388 gosub @nx:w$="(":gosub @expect:if tt<>2 then m$="require needs a string":goto @fail  ; tinyjs.bas:510
+389 u$=tk$:gosub @nx:w$=")":gosub @expect  ; tinyjs.bas:511
+390 if u$="fs" then u$="$fs":gosub @kadd:o=4:a=x:goto @em  ; tinyjs.bas:512
+391 if left$(u$,2)="./" then u$=mid$(u$,3)  ; tinyjs.bas:513
+392 if right$(u$,3)<>".js" then u$=u$+".js"  ; tinyjs.bas:514
+393 x=-1:if nm>0 then for q=0 to nm-1:if mn$(q)=u$ then x=q  ; tinyjs.bas:515
+394 if nm>0 then next  ; tinyjs.bas:516
+395 if x<0 then if nm>5 then m$="too many modules":goto @fail  ; tinyjs.bas:517
+396 if x<0 then x=nm:mn$(x)=u$:nm=nm+1  ; tinyjs.bas:518
+397 o=24:a=x:goto @em  ; tinyjs.bas:519
+398 gosub @nx:v=0:gosub @push  ; tinyjs.bas:521
+399 if tk$="]" and tt=4 then @pa2  ; tinyjs.bas:523
+400 gosub @ex:gosub @pop:v=v+1:gosub @push  ; tinyjs.bas:524
+401 if tk$="," and tt=4 then gosub @nx:goto @pa1  ; tinyjs.bas:525
+402 w$="]":gosub @expect:gosub @pop:o=19:a=v:goto @em  ; tinyjs.bas:527
+403 gosub @nx:v=0:gosub @push  ; tinyjs.bas:529
+404 if tk$="}" and tt=4 then @pb2  ; tinyjs.bas:531
+405 if tt<>2 and tt<>3 then m$="bad object key":goto @fail  ; tinyjs.bas:532
+406 u$=tk$:gosub @kadd:o=2:a=x:gosub @em:gosub @nx:w$=":":gosub @expect  ; tinyjs.bas:533
+407 gosub @ex:gosub @pop:v=v+1:gosub @push  ; tinyjs.bas:534
+408 if tk$="," and tt=4 then gosub @nx:goto @pb1  ; tinyjs.bas:535
+409 w$="}":gosub @expect:gosub @pop:o=20:a=v:goto @em  ; tinyjs.bas:537
+410 w$="(":gosub @expect:o=11:a=0:gosub @em:v=pc-1:gosub @push  ; tinyjs.bas:540
+411 v=pc:gosub @push:o=26:a=0:gosub @em:pp=pc-1  ; tinyjs.bas:541
+412 if tt=3 then u$=tk$:gosub @kadd:o=0:a=x:gosub @em:ca%(pp)=ca%(pp)+1:gosub @nx  ; tinyjs.bas:543
+413 if tk$="," and tt=4 then gosub @nx:goto @fb1  ; tinyjs.bas:544
+414 w$=")":gosub @expect:v=ld:gosub @push:ld=0:gosub @stmt:gosub @pop:ld=v  ; tinyjs.bas:545
+415 o=3:a=0:gosub @em:o=16:gosub @em  ; tinyjs.bas:546
+416 gosub @pop:en=v:gosub @pop:ca%(v)=pc:o=21:a=en:goto @em  ; tinyjs.bas:547
+417 if tt=0 then return  ; tinyjs.bas:550
+418 if tt=4 and tk$="{" then @sblock  ; tinyjs.bas:551
+419 if tt=4 and tk$=";" then goto @nx  ; tinyjs.bas:552
+420 if tt<>3 then @sexpr  ; tinyjs.bas:553
+421 if tk$="var" or tk$="let" or tk$="const" then @svar  ; tinyjs.bas:554
+422 if tk$="if" then @sif  ; tinyjs.bas:555
+423 if tk$="while" then @swhile  ; tinyjs.bas:556
+424 if tk$="for" then @sfor  ; tinyjs.bas:557
+425 if tk$="return" then @sret  ; tinyjs.bas:558
+426 if tk$="break" or tk$="continue" then @sbrk  ; tinyjs.bas:559
+427 if tk$="function" then @sfunc  ; tinyjs.bas:560
+428 gosub @ex:o=7:if rp and ld=0 and cs=0 then o=28  ; tinyjs.bas:562
+429 a=0:gosub @em:goto @semi  ; tinyjs.bas:563
+430 gosub @nx  ; tinyjs.bas:565
+431 if tt=0 or (tt=4 and tk$="}") then w$="}":goto @expect  ; tinyjs.bas:567
+432 gosub @stmt:goto @sb1  ; tinyjs.bas:568
+433 gosub @nx:if tt<>3 then m$="name expected":goto @fail  ; tinyjs.bas:570
+434 u$=tk$:gosub @kadd:v=x:gosub @push:gosub @nx  ; tinyjs.bas:571
+435 if tt=4 and tk$="=" then gosub @nx:gosub @ex:goto @sv2  ; tinyjs.bas:572
+436 o=3:a=0:gosub @em  ; tinyjs.bas:573
+437 gosub @pop:o=6:a=v:gosub @em  ; tinyjs.bas:575
+438 if tt=4 and tk$="," then @svar  ; tinyjs.bas:576
+439 goto @semi  ; tinyjs.bas:577
+440 gosub @nx:u$=tk$:gosub @kadd:v=x:gosub @push:gosub @nx:gosub @fnbody  ; tinyjs.bas:579
+441 gosub @pop:o=6:a=v:goto @em  ; tinyjs.bas:580
+442 gosub @nx:w$="(":gosub @expect:gosub @ex:w$=")":gosub @expect  ; tinyjs.bas:582
+443 o=12:a=0:gosub @em:v=pc-1:gosub @push:gosub @stmt  ; tinyjs.bas:583
+444 if tt<>3 or tk$<>"else" then gosub @pop:ca%(v)=pc:return  ; tinyjs.bas:584
+445 o=11:a=0:gosub @em:gosub @pop:ca%(v)=pc:v=pc-1:gosub @push  ; tinyjs.bas:585
+446 gosub @nx:gosub @stmt:gosub @pop:ca%(v)=pc:return  ; tinyjs.bas:586
+447 gosub @nx:w$="(":gosub @expect:v=pc:gosub @push:gosub @ex:w$=")":gosub @expect  ; tinyjs.bas:588
+448 o=12:a=0:gosub @em:v=pc-1:gosub @push  ; tinyjs.bas:589
+449 ld=ld+1:gosub @stmt  ; tinyjs.bas:590
+450 gosub @pop:jf=v:gosub @pop:ct=v:o=11:a=ct:gosub @em:ca%(jf)=pc:goto @loopend  ; tinyjs.bas:591
+451 gosub @nx:w$="(":gosub @expect  ; tinyjs.bas:593
+452 if tt=3 and (tk$="var" or tk$="let") then gosub @stmt:goto @sf2  ; tinyjs.bas:594
+453 if tk$<>";" then gosub @ex:o=7:a=0:gosub @em  ; tinyjs.bas:595
+454 w$=";":gosub @expect  ; tinyjs.bas:596
+455 v=pc:gosub @push:if tk$=";" then o=3:a=3:gosub @em:goto @sf3  ; tinyjs.bas:598
+456 gosub @ex  ; tinyjs.bas:599
+457 w$=";":gosub @expect:o=12:a=0:gosub @em:v=pc-1:gosub @push  ; tinyjs.bas:601
+458 o=11:a=0:gosub @em:v=pc-1:gosub @push:v=pc:gosub @push  ; tinyjs.bas:602
+459 if tk$<>")" then gosub @ex:o=7:a=0:gosub @em  ; tinyjs.bas:603
+460 w$=")":gosub @expect  ; tinyjs.bas:604
+461 gosub @pop:sa=v:gosub @pop:bj=v:gosub @pop:jf=v:gosub @pop:tp=v  ; tinyjs.bas:605
+462 o=11:a=tp:gosub @em:ca%(bj)=pc  ; tinyjs.bas:606
+463 v=jf:gosub @push:v=sa:gosub @push:ld=ld+1:gosub @stmt  ; tinyjs.bas:607
+464 gosub @pop:ct=v:gosub @pop:jf=v:o=11:a=ct:gosub @em:ca%(jf)=pc:goto @loopend  ; tinyjs.bas:608
+465 if bn=0 then ld=ld-1:return  ; tinyjs.bas:611
+466 if bd%(bn-1)<ld then ld=ld-1:return  ; tinyjs.bas:612
+467 bn=bn-1:x=bx%(bn):ca%(x)=pc:if by%(bn) then ca%(x)=ct  ; tinyjs.bas:613
+468 goto @loopend  ; tinyjs.bas:614
+469 if ld=0 or bn>19 then m$="bad break":goto @fail  ; tinyjs.bas:616
+470 bd%(bn)=ld:bx%(bn)=pc:by%(bn)=-(tk$="continue"):bn=bn+1  ; tinyjs.bas:617
+471 o=11:a=0:gosub @em:gosub @nx:goto @semi  ; tinyjs.bas:618
+472 gosub @nx:if tt=0 or tk$=";" or tk$="}" then o=3:a=0:gosub @em:goto @sr2  ; tinyjs.bas:620
+473 gosub @ex  ; tinyjs.bas:621
+474 o=16:a=0:gosub @em:goto @semi  ; tinyjs.bas:623
+475 cp=1:li=0:ci=1:bc=0:cs=0:os=0:bn=0:ld=0:gosub @nx  ; tinyjs.bas:627
+476 if tt<>0 then gosub @stmt:goto @co1  ; tinyjs.bas:629
+477 cp=0:return  ; tinyjs.bas:630
+478 u$=p$:gosub @resolve:nl=0:if nd<1 then m$="no such file: "+u$:goto @fail  ; tinyjs.bas:633
+479 if ft(nd)<>2 then m$="not a file: "+u$:goto @fail  ; tinyjs.bas:634
+480 n=nd:gosub @ropen  ; tinyjs.bas:635
+481 gosub @rline:if hv then if nl<150 then sr$(nl)=l$:nl=nl+1:goto @so1  ; tinyjs.bas:637
+482 poke53297,0:close2:poke53297,tb:return  ; tinyjs.bas:638
+483 l$=""  ; tinyjs.bas:641
+484 print "{18} {146}{157}";  ; tinyjs.bas:643
+485 get k$:if k$="" then @in2  ; tinyjs.bas:645
+486 k=asc(k$):print " {157}";  ; tinyjs.bas:646
+487 if k=13 then print:return  ; tinyjs.bas:647
+488 if k=20 then if l$<>"" then l$=left$(l$,len(l$)-1):print "{157} {157}";  ; tinyjs.bas:648
+489 if k=20 then @in1  ; tinyjs.bas:649
+490 if k=3 then l$=".exit":print:return  ; tinyjs.bas:650
+491 if k=133 then k=179  ; tinyjs.bas:651
+492 if k=134 then k=171  ; tinyjs.bas:652
+493 if k<32 or (k>127 and k<160) then @in1  ; tinyjs.bas:653
+494 if len(l$)<200 then l$=l$+chr$(k):print chr$(k);:poke212,0  ; tinyjs.bas:654
+495 goto @in1  ; tinyjs.bas:655
+496 gosub @kadd:a=x:gosub @decl:xt%(vc-1)=7:xn(vc-1)=b:return  ; tinyjs.bas:658
+497 kt%(59)=7:kn(59)=b:ks$(59)="":kr%(59)=0:j=59:goto @hset  ; tinyjs.bas:661
+498 gosub @newobj:u$="log":b=1:gosub @meth:o9=ob:u$="console":b=0:gosub @glob:xt%(vc-1)=5:xn(vc-1)=o9  ; tinyjs.bas:663
+499 gosub @newobj:u$="floor":b=4:gosub @meth:u$="abs":b=5:gosub @meth:u$="random":b=6:gosub @meth  ; tinyjs.bas:664
+500 u$="sqrt":b=7:gosub @meth:o9=ob:u$="Math":gosub @glob:xt%(vc-1)=5:xn(vc-1)=o9  ; tinyjs.bas:665
+501 gosub @newobj:u$="readFileSync":b=17:gosub @meth:u$="writeFileSync":b=18:gosub @meth  ; tinyjs.bas:666
+502 u$="existsSync":b=19:gosub @meth:o9=ob:u$="$fs":gosub @glob:xt%(vc-1)=5:xn(vc-1)=o9  ; tinyjs.bas:667
+503 u$="print":b=1:gosub @glob:u$="String":b=8:gosub @glob:u$="Number":b=9:gosub @glob  ; tinyjs.bas:668
+504 u$="input":b=23:gosub @glob:return  ; tinyjs.bas:669
+505 gosub @appinit:print "{14}";  ; tinyjs.bas:672
+506 dim co%(699),ca%(699),k$(119),kv(119),sr$(149),cs(59),oc%(29),op%(29),ox%(29)  ; tinyjs.bas:673
+507 dim kt%(60),kn(60),ks$(60),kr%(60),xi%(90),xt%(90),xn(90),xs$(90),xr%(90)  ; tinyjs.bas:674
+508 dim rt(30),rv(30),rb(30),rm%(30),aa%(60),al%(60),bd%(20),bx%(20),by%(20)  ; tinyjs.bas:675
+509 dim ho%(120),hk$(120),ht%(120),hn(120),hs$(120),hr%(120),mn$(5),mp(5),mf%(5),mo%(5),mt%(5),mv(5)  ; tinyjs.bas:676
+510 gosub @globals  ; tinyjs.bas:677
+511 gosub @arg:f$=a$:if f$="" then @repl  ; tinyjs.bas:678
+512 if f$="-e" then gosub @arg:sr$(0)=a$:nl=1:goto @go  ; tinyjs.bas:679
+513 p$=f$:gosub @source:if er then rc=1:goto @appexit  ; tinyjs.bas:680
+514 gosub @compile:o=22:a=0:gosub @em  ; tinyjs.bas:682
+515 q9=0  ; tinyjs.bas:684
+516 if q9>=nm or er then @exec  ; tinyjs.bas:686
+517 p$=mn$(q9):gosub @source:if er then @exec  ; tinyjs.bas:687
+518 mp(q9)=pc:o=26:a=0:gosub @em:gosub @compile:o=3:a=0:gosub @em:o=16:gosub @em:q9=q9+1:goto @mods  ; tinyjs.bas:688
+519 if er=0 then gosub @run9  ; tinyjs.bas:690
+520 rc=er:goto @appexit  ; tinyjs.bas:691
+521 ip=0:vs=0:dp=0:fb=0:goto @vm  ; tinyjs.bas:693
+522 print "tinyjs - .exit to leave":rp=1  ; tinyjs.bas:696
+523 print "> ";:gosub @inln  ; tinyjs.bas:698
+524 if l$=".exit" then rc=0:goto @appexit  ; tinyjs.bas:699
+525 if l$="" then @rl  ; tinyjs.bas:700
+526 er=0:sr$(0)=l$:nl=1:p0=pc:n0=nm:gosub @compile:o=22:a=0:gosub @em  ; tinyjs.bas:701
+527 if nm>n0 then q9=n0:gosub @rmods  ; tinyjs.bas:702
+528 if er=0 then ip=p0:vs=0:dp=0:fb=0:gosub @vm  ; tinyjs.bas:703
+529 if dp>0 then vc=rv(0):dp=0:fb=0  ; tinyjs.bas:704
+530 if nm=n0 then gosub @keep  ; tinyjs.bas:705
+531 goto @rl  ; tinyjs.bas:706
+532 p$=mn$(q9):gosub @source:if er then return  ; tinyjs.bas:708
+533 mp(q9)=pc:o=26:a=0:gosub @em:gosub @compile:o=3:a=0:gosub @em:o=16:gosub @em:q9=q9+1  ; tinyjs.bas:709
+534 if q9<nm then @rmods  ; tinyjs.bas:710
+535 return  ; tinyjs.bas:711
+536 f8=0:for q=p0 to pc-1:if co%(q)=21 then f8=1  ; tinyjs.bas:714
+537 next:if f8=0 then pc=p0  ; tinyjs.bas:715
+538 return  ; tinyjs.bas:716
+539 dim ft(63),fp(63),fz(63),nm$(63):ft(0)=1:return  ; lib.bas:11
+540 input#15,e,e$,y,z:return  ; lib.bas:14
+541 poke53297,0:gosub @ldfs0:poke53297,tb:return  ; lib.bas:17
+542 open1,8,2,"0:fs.tab,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:19
+543 close1:open1,8,2,"0:fs.new,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:20
+544 close1:return  ; lib.bas:21
+545 for y=1 to 63:ft(y)=0:next  ; lib.bas:23
+546 input#1,y:if y=0 then close1:return  ; lib.bas:25
+547 input#1,ft(y),fp(y),fz(y),nm$(y):goto @ld2  ; lib.bas:26
+548 poke53297,0:gosub @svfs0:poke53297,tb:return  ; lib.bas:29
+549 print#15,"s0:fs.new":open1,8,2,"0:fs.new,s,w":gosub @dskerr  ; lib.bas:31
+550 if e>19 then print "disk: ";e$:close1:return  ; lib.bas:32
+551 for y=1 to 63  ; lib.bas:33
+552 if ft(y) then print#1,y:print#1,ft(y):print#1,fp(y):print#1,fz(y):print#1,nm$(y)  ; lib.bas:34
+553 next  ; lib.bas:35
+554 print#1,0:close1:gosub @dskerr:if e>19 then print "disk: ";e$:return  ; lib.bas:36
+555 print#15,"s0:fs.tab":print#15,"r0:fs.tab=fs.new":fd=0:return  ; lib.bas:37
+556 nd=-1:for y=1 to 63  ; lib.bas:41
+557 if ft(y) then if fp(y)=pd then if nm$(y)=lf$ then nd=y:y=63  ; lib.bas:42
+558 next:return  ; lib.bas:43
+559 nd=cd:pd=fp(cd):lf$="":z$=""  ; lib.bas:47
+560 if left$(p$,1)="/" then nd=0:pd=0  ; lib.bas:48
+561 if p$="~" or left$(p$,2)="~/" then p$="/home"+mid$(p$,2):nd=0:pd=0  ; lib.bas:49
+562 for z=1 to len(p$)  ; lib.bas:50
+563 y$=mid$(p$,z,1):if y$="/" then gosub @rseg  ; lib.bas:51
+564 if y$<>"/" then z$=z$+y$  ; lib.bas:52
+565 next  ; lib.bas:53
+566 gosub @rseg:return  ; lib.bas:54
+567 if z$="" or z$="." then z$="":return  ; lib.bas:56
+568 if nd<0 then pd=-1:z$="":return  ; lib.bas:57
+569 if z$=".." then nd=fp(nd):pd=fp(nd):lf$="":z$="":return  ; lib.bas:58
+570 if ft(nd)<>1 then nd=-1:pd=-1:z$="":return  ; lib.bas:59
+571 pd=nd:lf$=z$:z$="":goto @child  ; lib.bas:60
+572 p$="/":if n=0 then return  ; lib.bas:64
+573 p$="":y=n  ; lib.bas:65
+574 if len(p$)+len(nm$(y))<250 then p$="/"+nm$(y)+p$  ; lib.bas:67
+575 y=fp(y):if y then @pth1  ; lib.bas:68
+576 return  ; lib.bas:69
+577 dn$="f"+mid$(str$(n),2):return  ; lib.bas:72
+578 nd=-1:if lf$="" then print "bad name":return  ; lib.bas:76
+579 for z=1 to len(lf$):y$=mid$(lf$,z,1)  ; lib.bas:77
+580 if y$="," or y$=":" or y$=chr$(34) or y$="*" then z=999  ; lib.bas:78
+581 next:if z>999 then print "bad name: ";lf$:return  ; lib.bas:79
+582 for y=1 to 63  ; lib.bas:80
+583 if ft(y)=0 then nd=y:y=63  ; lib.bas:81
+584 next  ; lib.bas:82
+585 if nd<0 then print "filesystem full":return  ; lib.bas:83
+586 ft(nd)=ty:fp(nd)=pd:fz(nd)=0:nm$(nd)=lf$:fd=1:return  ; lib.bas:84
+587 if ft(n)=2 and fz(n)>0 then gosub @dn:poke53297,0:print#15,"s0:"+dn$:poke53297,tb  ; lib.bas:88
+588 ft(n)=0:fd=1:return  ; lib.bas:89
+589 poke53297,0:gosub @ropen0:poke53297,tb:return  ; lib.bas:93
+590 ef=0:if fz(n)=0 then ef=1:return  ; lib.bas:95
+591 gosub @dn:open2,8,2,"0:"+dn$+",s,r":gosub @dskerr  ; lib.bas:96
+592 if e>19 then print "disk: ";e$:ef=1  ; lib.bas:97
+593 return  ; lib.bas:98
+594 l$="":hv=0:if ef then return  ; lib.bas:100
+595 hv=1:poke53297,0:gosub @rl1:poke53297,tb:return  ; lib.bas:101
+596 get#2,y$:z=st:if y$=chr$(13) then ef=z:return  ; lib.bas:103
+597 l$=l$+y$:if z then ef=1:return  ; lib.bas:104
+598 if len(l$)<250 then @rl1  ; lib.bas:105
+599 return  ; lib.bas:106
+600 poke53297,0:gosub @wopen0:poke53297,tb:return  ; lib.bas:110
+601 gosub @dn:fd=1  ; lib.bas:112
+602 if ap and fz(n)>0 then open3,8,3,"0:"+dn$+",s,a":goto @wo1  ; lib.bas:113
+603 print#15,"s0:"+dn$:fz(n)=0:open3,8,3,"0:"+dn$+",s,w"  ; lib.bas:114
+604 gosub @dskerr:if e>19 then print "disk: ";e$  ; lib.bas:116
+605 return  ; lib.bas:117
+606 poke53297,0:gosub @wline0:poke53297,tb:return  ; lib.bas:119
+607 print#3,l$;chr$(13);:fz(n)=fz(n)+len(l$)+1:return  ; lib.bas:121
+608 f=fre(0):if f<0 then f=f+65536  ; lib.bas:124
+609 return  ; lib.bas:125
+610 if s$<>"" then for z=1 to len(s$):poke sp,asc(mid$(s$,z,1)):sp=sp+1:next  ; lib.bas:129
+611 poke sp,0:sp=sp+1:return  ; lib.bas:130
+612 s$=""  ; lib.bas:132
+613 z=peek(sp):sp=sp+1:if z then s$=s$+chr$(z):goto @sr1  ; lib.bas:134
+614 return  ; lib.bas:135
+615 poke808,234:poke650,128:gosub @fsinit:tb=15:poke53297,0:open15,8,15:gosub @ldfs  ; lib.bas:139
+616 cd=peek(49153):sp=49156:gosub @sr:ar$=s$:return  ; lib.bas:140
+617 a$=""  ; lib.bas:143
+618 if ar$="" then return  ; lib.bas:145
+619 y$=left$(ar$,1):ar$=mid$(ar$,2):if y$=chr$(31) then return  ; lib.bas:146
+620 a$=a$+y$:goto @ar1  ; lib.bas:147
+621 if fd then gosub @svfs  ; lib.bas:149
+622 poke49154,rc:poke53297,0:close2:close3:close15:poke198,0  ; lib.bas:150
+623 print "loading highway...":load"highway",8  ; lib.bas:151

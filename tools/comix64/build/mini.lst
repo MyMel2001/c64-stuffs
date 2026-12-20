@@ -1,0 +1,198 @@
+1 goto @main  ; mini.bas:2
+2 r=i-tp+1:if r<1 or r>22 then return  ; mini.bas:5
+3 h$="":if i<nl then h$=ln$(i)  ; mini.bas:6
+4 x=0:if i=cl then x=hs  ; mini.bas:7
+5 h$=mid$(h$,x+1,39):poke214,r:poke211,0:sys58640  ; mini.bas:8
+6 print h$;:poke212,0:print left$(bl$,39-len(h$));:return  ; mini.bas:9
+7 for i=tp to tp+21:gosub @drow:next:return  ; mini.bas:11
+8 poke214,23:poke211,0:sys58640:print "{18}";left$(ms$+bl$,39);"{146}";:ms$="":return  ; mini.bas:13
+9 h$=" mini  "+fl$:if md then h$=h$+" *"  ; mini.bas:15
+10 poke214,0:poke211,0:sys58640:print "{18}";left$(h$+bl$,39);"{146}";  ; mini.bas:16
+11 poke214,24:poke211,0:sys58640:print "^o save ^x exit ^k cut ^u paste ^w find";:return  ; mini.bas:17
+12 if cl<tp then tp=cl:rf=1  ; mini.bas:20
+13 if cl>tp+21 then tp=cl-21:rf=1  ; mini.bas:21
+14 x=0:if cx>38 then x=cx-38  ; mini.bas:22
+15 if x<>hs then hs=x:i=cl:gosub @drow  ; mini.bas:23
+16 if rf then gosub @all:rf=0  ; mini.bas:24
+17 sc=1024+40*(cl-tp+1)+cx-hs:poke sc,peek(sc) or 128:return  ; mini.bas:25
+18 poke sc,peek(sc) and 127:return  ; mini.bas:27
+19 if nl>=mx then ms$="buffer full":return  ; mini.bas:30
+20 if nl>k then for j=nl to k+1 step -1:ln$(j)=ln$(j-1):next  ; mini.bas:31
+21 ln$(k)="":nl=nl+1:return  ; mini.bas:32
+22 if nl<=1 then ln$(0)="":return  ; mini.bas:34
+23 if k<nl-1 then for j=k to nl-2:ln$(j)=ln$(j+1):next  ; mini.bas:35
+24 ln$(nl-1)="":nl=nl-1:return  ; mini.bas:36
+25 get k$:if k$="" then @key  ; mini.bas:39
+26 gosub @hide:k=asc(k$):a$=ln$(cl):om=cl  ; mini.bas:40
+27 if ms$<>"" then gosub @status  ; mini.bas:41
+28 if k=24 then @quit  ; mini.bas:42
+29 if k=15 then gosub @save:goto @after  ; mini.bas:43
+30 if k=11 then @cut  ; mini.bas:44
+31 if k=21 then @paste  ; mini.bas:45
+32 if k=23 then @find  ; mini.bas:46
+33 if k=13 then @enter  ; mini.bas:47
+34 if k=20 then @bksp  ; mini.bas:48
+35 if k=145 then cl=cl-1:goto @moved  ; mini.bas:49
+36 if k=17 then cl=cl+1:goto @moved  ; mini.bas:50
+37 if k=157 then cx=cx-1:if cx<0 and cl>0 then cl=cl-1:cx=len(ln$(cl))  ; mini.bas:51
+38 if k=29 then cx=cx+1:if cx>len(a$) and cl<nl-1 then cl=cl+1:cx=0  ; mini.bas:52
+39 if k=157 or k=29 then @moved  ; mini.bas:53
+40 if k=19 or k=1 then cx=0:goto @moved  ; mini.bas:54
+41 if k=5 then cx=len(a$):goto @moved  ; mini.bas:55
+42 if k=135 then cl=cl-20:goto @moved  ; mini.bas:56
+43 if k=136 then cl=cl+20:goto @moved  ; mini.bas:57
+44 if k=133 then k$="{179}":k=179  ; mini.bas:58
+45 if k=134 then k$="{171}":k=171  ; mini.bas:59
+46 if k<32 or (k>127 and k<160) then @after  ; mini.bas:60
+47 if len(a$)>=250 then ms$="line full":goto @after  ; mini.bas:61
+48 ln$(cl)=left$(a$,cx)+k$+mid$(a$,cx+1):cx=cx+1:md=1:i=cl:gosub @drow:goto @after  ; mini.bas:62
+49 if cl<0 then cl=0  ; mini.bas:64
+50 if cl>nl-1 then cl=nl-1  ; mini.bas:65
+51 if cx<0 then cx=0  ; mini.bas:66
+52 if cx>len(ln$(cl)) then cx=len(ln$(cl))  ; mini.bas:67
+53 if om<>cl and hs>0 then hs=0:i=om:gosub @drow  ; mini.bas:68
+54 goto @after  ; mini.bas:69
+55 k=cl+1:gosub @insl:if ms$<>"" then @after  ; mini.bas:71
+56 ln$(cl)=left$(a$,cx):ln$(cl+1)=mid$(a$,cx+1):cl=cl+1:cx=0:md=1:hs=0:rf=1:goto @after  ; mini.bas:72
+57 if cx>0 then ln$(cl)=left$(a$,cx-1)+mid$(a$,cx+1):cx=cx-1:md=1:i=cl:gosub @drow:goto @after  ; mini.bas:74
+58 if cl=0 then @after  ; mini.bas:75
+59 if len(a$)+len(ln$(cl-1))>250 then @after  ; mini.bas:76
+60 k=cl:cl=cl-1:cx=len(ln$(cl)):ln$(cl)=ln$(cl)+a$:gosub @dell:md=1:rf=1:goto @after  ; mini.bas:77
+61 cu$=a$:k=cl:gosub @dell:md=1:rf=1:cx=0:goto @moved  ; mini.bas:79
+62 k=cl:gosub @insl:if ms$<>"" then @after  ; mini.bas:81
+63 ln$(cl)=cu$:cl=cl+1:md=1:rf=1:cx=0:goto @moved  ; mini.bas:82
+64 pm$="search: ":gosub @ask:if an$="" then an$=fs$  ; mini.bas:84
+65 fs$=an$:if fs$="" then @after  ; mini.bas:85
+66 j=cl:x=cx+2  ; mini.bas:86
+67 for n=0 to nl  ; mini.bas:87
+68 a$=ln$(j):m=len(fs$)  ; mini.bas:88
+69 if x+m-1<=len(a$) then if mid$(a$,x,m)<>fs$ then x=x+1:goto @fd1  ; mini.bas:90
+70 if x+m-1<=len(a$) then cl=j:cx=x-1:n=999:goto @fd2  ; mini.bas:91
+71 j=j+1:x=1:if j>=nl then j=0  ; mini.bas:92
+72 next:if n<999 then ms$="not found"  ; mini.bas:94
+73 goto @moved  ; mini.bas:95
+74 gosub @title:if ms$<>"" then gosub @status  ; mini.bas:97
+75 gosub @view:goto @key  ; mini.bas:98
+76 an$=""  ; mini.bas:101
+77 ms$=pm$+an$+"_":gosub @status  ; mini.bas:103
+78 get k$:if k$="" then @as2  ; mini.bas:105
+79 k=asc(k$):if k=13 then gosub @status:return  ; mini.bas:106
+80 if k=3 then an$="":gosub @status:return  ; mini.bas:107
+81 if k=20 and an$<>"" then an$=left$(an$,len(an$)-1):goto @as1  ; mini.bas:108
+82 if k>=32 and k<>34 and (k<128 or k>=160) and len(an$)<30 then an$=an$+k$  ; mini.bas:109
+83 goto @as1  ; mini.bas:110
+84 pm$="save as ["+fl$+"]: ":gosub @ask:if an$="" then an$=fl$  ; mini.bas:113
+85 if an$="" then ms$="not saved":return  ; mini.bas:114
+86 p$=an$:gosub @resolve  ; mini.bas:115
+87 if nd<0 and pd>=0 then ty=2:gosub @mknode  ; mini.bas:116
+88 if nd<1 then ms$="cannot create "+an$:rf=1:print "{147}";:gosub @title:return  ; mini.bas:117
+89 if ft(nd)<>2 then ms$="that is a folder":return  ; mini.bas:118
+90 fl$=an$:ms$="writing...":gosub @status  ; mini.bas:119
+91 n=nd:ap=0:gosub @wopen  ; mini.bas:120
+92 if nl>1 or ln$(0)<>"" then for q=0 to nl-1:l$=ln$(q):gosub @wline:next  ; mini.bas:121
+93 poke53297,0:close3:poke53297,tb:gosub @svfs:md=0:ms$="wrote "+mid$(str$(nl),2)+" lines":return  ; mini.bas:122
+94 if md=0 then @bye  ; mini.bas:125
+95 ms$="save changes? y/n (^c cancels)":gosub @status  ; mini.bas:126
+96 get k$:if k$="" then @qu1  ; mini.bas:128
+97 qa$=k$:if qa$="y" then gosub @save:if md then @after  ; mini.bas:129
+98 if qa$="n" or qa$="y" then @bye  ; mini.bas:130
+99 ms$="":gosub @status:goto @after  ; mini.bas:131
+100 print "{147}";:goto @appexit  ; mini.bas:133
+101 gosub @appinit:mx=250:dim ln$(250)  ; mini.bas:136
+102 bl$="                                       "  ; mini.bas:137
+103 gosub @arg:fl$=a$:nl=0:print "{147}{14}loading file..."  ; mini.bas:138
+104 if fl$="" then @empty  ; mini.bas:139
+105 p$=fl$:gosub @resolve:if nd<1 then ms$="new file":goto @empty  ; mini.bas:140
+106 if ft(nd)<>2 then ms$="that is a folder":fl$="":goto @empty  ; mini.bas:141
+107 n=nd:gosub @ropen  ; mini.bas:142
+108 gosub @rline:if hv then if nl<mx then ln$(nl)=l$:nl=nl+1:goto @rd1  ; mini.bas:144
+109 if hv then ms$="file truncated":fl$=""  ; mini.bas:145
+110 poke53297,0:close2:poke53297,tb  ; mini.bas:146
+111 if nl=0 then nl=1  ; mini.bas:148
+112 print "{147}";:cl=0:cx=0:tp=0:hs=0:rf=1:gosub @title:gosub @status  ; mini.bas:149
+113 gosub @view:goto @key  ; mini.bas:150
+114 dim ft(63),fp(63),fz(63),nm$(63):ft(0)=1:return  ; lib.bas:11
+115 input#15,e,e$,y,z:return  ; lib.bas:14
+116 poke53297,0:gosub @ldfs0:poke53297,tb:return  ; lib.bas:17
+117 open1,8,2,"0:fs.tab,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:19
+118 close1:open1,8,2,"0:fs.new,s,r":gosub @dskerr:if e<20 then @ld1  ; lib.bas:20
+119 close1:return  ; lib.bas:21
+120 for y=1 to 63:ft(y)=0:next  ; lib.bas:23
+121 input#1,y:if y=0 then close1:return  ; lib.bas:25
+122 input#1,ft(y),fp(y),fz(y),nm$(y):goto @ld2  ; lib.bas:26
+123 poke53297,0:gosub @svfs0:poke53297,tb:return  ; lib.bas:29
+124 print#15,"s0:fs.new":open1,8,2,"0:fs.new,s,w":gosub @dskerr  ; lib.bas:31
+125 if e>19 then print "disk: ";e$:close1:return  ; lib.bas:32
+126 for y=1 to 63  ; lib.bas:33
+127 if ft(y) then print#1,y:print#1,ft(y):print#1,fp(y):print#1,fz(y):print#1,nm$(y)  ; lib.bas:34
+128 next  ; lib.bas:35
+129 print#1,0:close1:gosub @dskerr:if e>19 then print "disk: ";e$:return  ; lib.bas:36
+130 print#15,"s0:fs.tab":print#15,"r0:fs.tab=fs.new":fd=0:return  ; lib.bas:37
+131 nd=-1:for y=1 to 63  ; lib.bas:41
+132 if ft(y) then if fp(y)=pd then if nm$(y)=lf$ then nd=y:y=63  ; lib.bas:42
+133 next:return  ; lib.bas:43
+134 nd=cd:pd=fp(cd):lf$="":z$=""  ; lib.bas:47
+135 if left$(p$,1)="/" then nd=0:pd=0  ; lib.bas:48
+136 if p$="~" or left$(p$,2)="~/" then p$="/home"+mid$(p$,2):nd=0:pd=0  ; lib.bas:49
+137 for z=1 to len(p$)  ; lib.bas:50
+138 y$=mid$(p$,z,1):if y$="/" then gosub @rseg  ; lib.bas:51
+139 if y$<>"/" then z$=z$+y$  ; lib.bas:52
+140 next  ; lib.bas:53
+141 gosub @rseg:return  ; lib.bas:54
+142 if z$="" or z$="." then z$="":return  ; lib.bas:56
+143 if nd<0 then pd=-1:z$="":return  ; lib.bas:57
+144 if z$=".." then nd=fp(nd):pd=fp(nd):lf$="":z$="":return  ; lib.bas:58
+145 if ft(nd)<>1 then nd=-1:pd=-1:z$="":return  ; lib.bas:59
+146 pd=nd:lf$=z$:z$="":goto @child  ; lib.bas:60
+147 p$="/":if n=0 then return  ; lib.bas:64
+148 p$="":y=n  ; lib.bas:65
+149 if len(p$)+len(nm$(y))<250 then p$="/"+nm$(y)+p$  ; lib.bas:67
+150 y=fp(y):if y then @pth1  ; lib.bas:68
+151 return  ; lib.bas:69
+152 dn$="f"+mid$(str$(n),2):return  ; lib.bas:72
+153 nd=-1:if lf$="" then print "bad name":return  ; lib.bas:76
+154 for z=1 to len(lf$):y$=mid$(lf$,z,1)  ; lib.bas:77
+155 if y$="," or y$=":" or y$=chr$(34) or y$="*" then z=999  ; lib.bas:78
+156 next:if z>999 then print "bad name: ";lf$:return  ; lib.bas:79
+157 for y=1 to 63  ; lib.bas:80
+158 if ft(y)=0 then nd=y:y=63  ; lib.bas:81
+159 next  ; lib.bas:82
+160 if nd<0 then print "filesystem full":return  ; lib.bas:83
+161 ft(nd)=ty:fp(nd)=pd:fz(nd)=0:nm$(nd)=lf$:fd=1:return  ; lib.bas:84
+162 if ft(n)=2 and fz(n)>0 then gosub @dn:poke53297,0:print#15,"s0:"+dn$:poke53297,tb  ; lib.bas:88
+163 ft(n)=0:fd=1:return  ; lib.bas:89
+164 poke53297,0:gosub @ropen0:poke53297,tb:return  ; lib.bas:93
+165 ef=0:if fz(n)=0 then ef=1:return  ; lib.bas:95
+166 gosub @dn:open2,8,2,"0:"+dn$+",s,r":gosub @dskerr  ; lib.bas:96
+167 if e>19 then print "disk: ";e$:ef=1  ; lib.bas:97
+168 return  ; lib.bas:98
+169 l$="":hv=0:if ef then return  ; lib.bas:100
+170 hv=1:poke53297,0:gosub @rl1:poke53297,tb:return  ; lib.bas:101
+171 get#2,y$:z=st:if y$=chr$(13) then ef=z:return  ; lib.bas:103
+172 l$=l$+y$:if z then ef=1:return  ; lib.bas:104
+173 if len(l$)<250 then @rl1  ; lib.bas:105
+174 return  ; lib.bas:106
+175 poke53297,0:gosub @wopen0:poke53297,tb:return  ; lib.bas:110
+176 gosub @dn:fd=1  ; lib.bas:112
+177 if ap and fz(n)>0 then open3,8,3,"0:"+dn$+",s,a":goto @wo1  ; lib.bas:113
+178 print#15,"s0:"+dn$:fz(n)=0:open3,8,3,"0:"+dn$+",s,w"  ; lib.bas:114
+179 gosub @dskerr:if e>19 then print "disk: ";e$  ; lib.bas:116
+180 return  ; lib.bas:117
+181 poke53297,0:gosub @wline0:poke53297,tb:return  ; lib.bas:119
+182 print#3,l$;chr$(13);:fz(n)=fz(n)+len(l$)+1:return  ; lib.bas:121
+183 f=fre(0):if f<0 then f=f+65536  ; lib.bas:124
+184 return  ; lib.bas:125
+185 if s$<>"" then for z=1 to len(s$):poke sp,asc(mid$(s$,z,1)):sp=sp+1:next  ; lib.bas:129
+186 poke sp,0:sp=sp+1:return  ; lib.bas:130
+187 s$=""  ; lib.bas:132
+188 z=peek(sp):sp=sp+1:if z then s$=s$+chr$(z):goto @sr1  ; lib.bas:134
+189 return  ; lib.bas:135
+190 poke808,234:poke650,128:gosub @fsinit:tb=15:poke53297,0:open15,8,15:gosub @ldfs  ; lib.bas:139
+191 cd=peek(49153):sp=49156:gosub @sr:ar$=s$:return  ; lib.bas:140
+192 a$=""  ; lib.bas:143
+193 if ar$="" then return  ; lib.bas:145
+194 y$=left$(ar$,1):ar$=mid$(ar$,2):if y$=chr$(31) then return  ; lib.bas:146
+195 a$=a$+y$:goto @ar1  ; lib.bas:147
+196 if fd then gosub @svfs  ; lib.bas:149
+197 poke49154,rc:poke53297,0:close2:close3:close15:poke198,0  ; lib.bas:150
+198 print "loading highway...":load"highway",8  ; lib.bas:151

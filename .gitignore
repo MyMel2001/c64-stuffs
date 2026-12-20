@@ -1,0 +1,9 @@
+# output of ./build.sh
+*/build/
+
+# output of the per-game run scripts
+*.prg
+*.d64
+clean.bas
+
+.DS_Store
