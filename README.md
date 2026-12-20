@@ -1,0 +1,96 @@
+# c64-stuffs
+
+Games, tools and applications for the Commodore 64, written in Commodore 64 BASIC V2.
+
+| Folder | What is in it |
+|---|---|
+| [games/](games/GAMES.md) | 257 games: 4 originals and 253 smaller ones |
+| [tools/](tools/TOOLS.md) | 142 tools, 5 applications, `comix64` and a telnet BBS |
+
+## Requirements
+
+- [VICE](https://vice-emu.sourceforge.io/), for `petcat`, `c1541` and `x64sc`. The scripts use the ones on your `PATH`, or look in `/Applications/vice-*/bin` on macOS.
+- A POSIX shell.
+- Python 3, only for building `comix64`.
+
+## Build and run
+
+Build all the games and tools:
+
+```bash
+./build.sh
+```
+
+Each program gets a `.prg` and a `.d64` in `games/build/<name>/` or `tools/build/<name>/`. Rebuilding keeps an existing disk and replaces only the program on it, so your saved files stay.
+
+Build only some:
+
+```bash
+./games/build.sh last-match brick-breaker
+```
+
+To play or use one, run the script in its folder, for example:
+
+```bash
+./tools/writer/build-and-run.sh
+```
+
+Some of the original games name their script differently; see the README in the folder.
+
+On a real C64 (or an SD drive or Ultimate), mount the `.d64` or copy the `.prg`, then `LOAD"*",8` and `RUN`.
+
+## Games
+
+The games follow Bushnell's law: simple to learn, hard to master. The 253 smaller games are built on 85 mechanics, and [GAMES.md](games/GAMES.md) groups them that way. They have 20 levels, and a password that brings you back to your level and score.
+
+The four originals are larger:
+
+- [Adventure64](games/adventure64/README.md), inspired by Atari's Adventure
+- [ASCII Intruders](games/ascii-intruders/README.md)
+- [Goat Simulator 64](games/goat-simulator-64/README.md)
+- [Poodletooth's Funny Farms](games/poodletooths-funny-farms/README.md)
+
+All four save your progress as a password. High scores, where a game has them, are kept on disk.
+
+## Tools
+
+The 142 tools cover maths, unit conversion, money, health, electronics, home and DIY, dates and time, text and codes, lists, tabletop games, music and C64 utilities. They need no disk for saving: `S` shows a password holding your values and `L` loads it. [TOOLS.md](tools/TOOLS.md) lists them all.
+
+## Applications
+
+These save files to disk in drive 8.
+
+| Application | Saves |
+|---|---|
+| [Writer 64](tools/writer/README.md) | OpenDocument text (`.odt`), plain text |
+| [Sheet 64](tools/spreadsheet/README.md) | OpenDocument spreadsheet (`.ods`), CSV |
+| [Slides 64](tools/slideshow/README.md) | OpenDocument presentation (`.odp`) |
+| [SID Studio 64](tools/sid-studio/README.md) | SID music (`.sid`) |
+| [Paint 64](tools/paint-studio/README.md) | Bitmap (`.bmp`), PETSCII (`.seq`) |
+
+To copy an application's files from its disk to your computer, quit VICE and run:
+
+```bash
+./tools/export.sh writer
+```
+
+The files appear in `tools/build/writer/files/`.
+
+Exports are slow at real C64 speed: a few minutes for a document, and about ten for a `.bmp`. VICE's warp mode makes them quick.
+
+## Other projects
+
+- [comix64](tools/comix64/README.md): a small Unix-like environment in BASIC that keeps its files on its boot floppy. Its build recreates the disk and erases your files on it, so `./build.sh` only builds it when the disk is missing.
+- [NodeMixaholic BBS](tools/FOR-MODERN-PCS/bbs): a telnet bulletin board for macOS and Linux, with C64 BASIC door games. It runs on a modern computer, not on a C64.
+
+## Testing
+
+The programs were tested in VICE 3.10. They have not been run on real hardware, and the OpenDocument files have not been opened in OpenOffice or LibreOffice.
+
+## License
+
+[C42, the Creator's Semi-Open Software License](LICENSE), copyright Samuel Lord. Personal use is free; commercial use needs a paid license.
+
+## AI disclosure
+
+The 253 smaller games, the 142 tools, the five applications and their build scripts were written with Claude.
