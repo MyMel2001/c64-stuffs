@@ -1,0 +1,58 @@
+#!/bin/sh
+# Builds every demo into build/<folder>/: <name>.prg and <name>.d64
+# Usage: ./build.sh              build everything
+#        ./build.sh matrix-rain  build only the named folders
+# Still Alive is built too when still-alive/STILLALIVE.BAS (your QBASIC source) exists.
+set -e
+CDPATH= cd -- "$(dirname "$0")"
+command -v petcat >/dev/null || PATH="$PATH:$(ls -d /Applications/vice-*/bin 2>/dev/null | tail -1)"
+for tool in petcat c1541; do
+  command -v "$tool" >/dev/null || { echo "build.sh: $tool not found (install VICE)" >&2; exit 1; }
+done
+named=$#
+[ $# -gt 0 ] || set -- */
+ok=0
+failed=""
+for dir in "$@"; do
+  dir=${dir%/}
+  [ "$dir" = build ] && continue
+  if [ "$dir" = still-alive ]; then
+    # built from your own QBASIC source with converter, not from a .bas here
+    if [ -f still-alive/STILLALIVE.BAS ]; then
+      still-alive/build.sh still-alive/STILLALIVE.BAS && ok=$((ok+1)) || failed="$failed still-alive"
+    elif [ "$named" != 0 ]; then
+      echo "still-alive: save your QBASIC source as still-alive/STILLALIVE.BAS first" >&2
+      failed="$failed still-alive(no-source)"
+    else
+      echo "skipping still-alive: no still-alive/STILLALIVE.BAS (see still-alive/README.md)"
+    fi
+    continue
+  fi
+  found=0
+  for src in "$dir"/*.bas; do
+    [ -f "$src" ] || continue
+    name=$(basename "$src" .bas)
+    found=1
+    out="build/$dir"
+    mkdir -p "$out"
+    rm -f "$out/$name.prg"
+    # petcat wants lower case source
+    if tr 'A-Z' 'a-z' < "$src" | tr -d '\r' > "$out/$name.lower.bas" &&
+       petcat -w2 -o "$out/$name.prg" -- "$out/$name.lower.bas" >/dev/null &&
+       [ -s "$out/$name.prg" ]; then
+      rm -f "$out/$name.d64"
+      c1541 -format "$name,01" d64 "$out/$name.d64" >/dev/null
+      if c1541 -attach "$out/$name.d64" -write "$out/$name.prg" "$name" >/dev/null; then
+        ok=$((ok+1))
+      else
+        failed="$failed $dir"
+      fi
+    else
+      failed="$failed $dir"
+    fi
+    rm -f "$out/$name.lower.bas"
+  done
+  [ "$found" = 1 ] || [ "$named" = 0 ] || failed="$failed $dir(no-source)"
+done
+echo "built $ok demo(s)"
+[ -z "$failed" ] || { echo "FAILED:$failed" >&2; exit 1; }

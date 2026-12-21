@@ -58,6 +58,10 @@ All four save your progress as a password. High scores, where a game has them, a
 
 The 142 tools cover maths, unit conversion, money, health, electronics, home and DIY, dates and time, text and codes, lists, tabletop games, music and C64 utilities. They need no disk for saving: `S` shows a password holding your values and `L` loads it. [TOOLS.md](tools/TOOLS.md) lists them all.
 
+## Demos
+
+[Twenty original demos](demos/README.md) written in BASIC (plasma by palette cycling, sprites, a self-playing SID band, fractals and more), and a [C64 port of Hudson Green's QBASIC "Still Alive" demo](demos/still-alive/README.md). The port is built from your own copy of the QBASIC source, because the song is not stored in this repository. `demos/build.sh` builds the twenty.
+
 ## Applications
 
 These save files to disk in drive 8.
@@ -95,4 +99,4 @@ The programs were tested in VICE 3.10. They have not been run on real hardware, 
 
 ## AI disclosure
 
-The 253 smaller games, the 200 single-mechanic games, Candy Chase, the 142 tools, the five applications and their build scripts were written with Claude.
+The 253 smaller games, the 200 single-mechanic games, Candy Chase, the 142 tools, the five applications, the twenty demos, the Still Alive port and their build scripts were written with Claude.
