@@ -9,5 +9,5 @@ clean.bas
 .DS_Store
 
 # Still Alive: the user supplies the QBASIC source; its build output stays local
-demos/still-alive/*.BAS
+demos/still-alive/STILLALIVE.BAS
 demos/still-alive/build/
