@@ -26,10 +26,10 @@ The song's words, tune and credit list belong to their authors, so none of them 
 
 ## The screen
 
-The C64's 40 columns do not fit the original's layout, so it is rearranged: two header lines at the top, the logo underneath, a reverse-video line that shows one credit name at a time, and eight lines of lyrics. The last page (the PS lines) uses the whole screen. The tempo is slower than the original's, because BASIC has to keep up with the screen.
+The C64's 40 columns do not fit the original's layout, so it is rearranged: two header lines at the top, the logo underneath, a reverse-video line that shows one credit name at a time, and eight lines of lyrics. The last page (the PS lines) uses the whole screen. The tempo is set so the whole song lasts about as long as the recording (around 2:56). BASIC has to keep up with the screen, so the words come first: a credit name is drawn only when there is time before the next lyric, and on a busy stretch the ticker skips some names instead of making the words late.
 
 ## Notes
 
 - RUN/STOP breaks the program and leaves the SID playing. Type `SYS` followed by the address shown on the "Press SPACE" screen to silence it, or press RUN/STOP+RESTORE.
 - The PAL and NTSC speeds are both handled (the program reads the machine type when it starts).
-- Tested in VICE 3.10 with a stand-in song in the same format as the original, since the real file is not in the repository.
+- Tested in VICE 3.10, start to finish, built from the original QBASIC source (which is not in the repository) and from a stand-in song in the same format.

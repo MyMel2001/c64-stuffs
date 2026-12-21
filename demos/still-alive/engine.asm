@@ -142,7 +142,7 @@ nobend: lda acc
         beq noacc
         dec stepcnt
         bne noacc
-        lda #21
+        lda #{{BEAT}}
         sta stepcnt
         jsr step
 noacc:  dec wait

@@ -30,7 +30,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TICKS = 60.0            # DATA times are in 1/60 s (the player rescales for PAL)
-UNIT_470 = 0.35         # seconds per quarter note at T470 = 21 ticks, the driver's beat (BASIC is too slow for fast songs)
+BEAT = 17               # ticks per quarter note: the driver's accompaniment step and the song's tempo.
+UNIT_470 = BEAT / TICKS # seconds per quarter note at T470; 17 ticks makes the song about as long as the recording
 CAP = 8                 # lyric rows on a normal page
 HEADER_ROWS = {2: 0, 3: 1}
 LOGO_COLORS = {'APLABS': 14, 'ATOM': 5, 'BHEART': 10, 'BLKMESA': 7, 'CAKE': 8,
@@ -185,7 +186,7 @@ class Song:
                     else:
                         per = 4.0 / (26 if u == 'SLOWTEXT' else 10) * unit
                         self.add('text', now, text=text, row=posy,
-                                 delay=int(round(per * TICKS)))
+                                 delay=round(per * TICKS, 2))   # fractional: the BASIC loop paces typing on an absolute clock
                         now += per * len(text)
                     continue
                 m = re.match(r'(?i)^PLAY\s+"(.*)"$', stt)
@@ -351,7 +352,7 @@ def build_data(song, kinds, credits_in):
     ev = []
     for e in song.ev:
         k = e['kind']
-        prio = {'page': 0, 'clearnl': 1, 'nl': 2, 'chord': 3, 'credit': 4,
+        prio = {'page': 0, 'clearnl': 1, 'nl': 2, 'chord': 3, 'credit': 8,
                 'note': 5, 'text': 6, 'logo': 7, 'end': 9}[k if k != 'nl' else 'nl']
         e['prio'] = prio
     # expand nl events into clear / nl / credit
@@ -362,7 +363,7 @@ def build_data(song, kinds, credits_in):
             kind = kinds[e['page']]
             if e.get('header'):
                 if e['credit']:
-                    out.append(dict(e, kind='credit', prio=4))
+                    out.append(dict(e, kind='credit', prio=8))     # after the lyrics of the same tick: the ticker is best effort
                 continue
             if e.get('clear'):
                 out.append(dict(e, kind='clear', prio=1))
@@ -418,6 +419,20 @@ def build_data(song, kinds, credits_in):
         elif k == 'end':
             music.append((tick, 0, []))
             recs.append(f'0,{dt}')
+    # Credit steps and newlines carry the ticks until the next event that is not a credit step,
+    # so BASIC can skip drawing a name that would make a lyric late.
+    for i, r in enumerate(recs):
+        f = r.split(',')
+        if f[0] in ('3', '5'):
+            gap, j = 0, i + 1
+            while j < len(recs):
+                gap += int(recs[j].split(',')[1])
+                if recs[j].split(',')[0] != '3':
+                    break
+                j += 1
+            else:
+                gap = 99
+            recs[i] = r + ',' + str(min(gap, 99))
     return recs, credits, music
 
 
@@ -546,11 +561,14 @@ def main():
     with open(os.path.join(HERE, 'template.bas')) as f:
         tpl = f.read()
     with open(os.path.join(HERE, 'engine.asm')) as f:
-        engine = f.read()
+        engine = f.read().replace('{{BEAT}}', str(BEAT))
     code0, _ = asm6502.assemble(engine, 0)
     plen = len(code0) + len(stream)
+    nnames = len(credits[:200])
+    skip = max(0, ncred - nnames)          # leading credit calls that show nothing, so the last call shows the last name
     body = (tpl.replace('{{ART}}', '\n'.join(art)).replace('{{CREDITS}}', '\n'.join(cl))
-            .replace('{{DATA}}', '\n'.join(data)).replace('{{PN}}', str(plen)))
+            .replace('{{DATA}}', '\n'.join(data)).replace('{{PN}}', str(plen))
+            .replace('{{SK}}', str(skip)).replace('{{NC}}', str(skip + nnames)))
     body = '\n'.join(lower_outside_strings(l) for l in body.split('\n'))
     if keep_bas:
         with open(keep_bas, 'w', newline='\n') as f:
@@ -573,7 +591,7 @@ def main():
         f.write(basic + code + stream)
     print(f'{out_path}: {len(names)} logos, {len(credits)} credit lines, {len(recs)} screen events, '
           f'{len(music)} music events ({len(stream)} bytes of music), '
-          f'{ncred} credit calls (the credits need 203)')
+          f'{ncred} credit calls for {nnames} names')
 
 
 if __name__ == '__main__':
