@@ -6,6 +6,8 @@ Games, tools and applications for the Commodore 64, written in Commodore 64 BASI
 |---|---|
 | [games/](games/GAMES.md) | 458 games: 4 originals, 253 smaller ones, 200 single-mechanic ones and Candy Chase |
 | [tools/](tools/TOOLS.md) | 142 tools, 5 applications, `comix64` and a telnet BBS |
+| [demos/](demos/README.md) | 21 cool demos |
+
 
 ## Requirements
 
