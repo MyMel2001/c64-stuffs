@@ -1,6 +1,6 @@
 # Game index
 
-253 new games, Candy Chase and the 4 originals.
+200 single-mechanic games, 253 smaller ones, Candy Chase and the 4 originals.
 
 Run `./build.sh` to build every game into `build/<folder>/` (a `.prg` and a `.d64` each), or `./build.sh <folder> ...` for just some. It needs VICE's `petcat` and `c1541`.
 
@@ -107,6 +107,213 @@ The new games are built on 85 different game mechanics. Each row below is one me
 | 84 | [Deep Line](deep-line/deep-line.bas) · [Shark Waters](shark-waters/shark-waters.bas) · [Snapping Line](snapping-line/snapping-line.bas) |
 | 85 | [Treasure Dive](treasure-dive/treasure-dive.bas) |
 
+## Single-mechanic games
+
+200 games, each with its own core rule rather than a variation of another game's. Each has 20 levels and a nine-letter password for continuing where you left off. Most are puzzles with a hidden or planned answer; the rest need planning, timing or deduction.
+
+| Game | Idea |
+|---|---|
+| [Sulky Lift](sulky-lift/sulky-lift.bas) | The lift refuses to travel the same distance twice in a row. |
+| [Moth Window](moth-window/moth-window.bas) | Switch lamps to lure a moth out of the window. |
+| [Lantern Oil](lantern-oil/lantern-oil.bas) | Walk a dark road, trading oil for sight. |
+| [Echo Chasm](echo-chasm/echo-chasm.bas) | Judge the width of a gap by shouting, then build a bridge. |
+| [Goose Parade](goose-parade/goose-parade.bas) | Order geese by swapping only neighbours that are unrelated. |
+| [Tide Clerk](tide-clerk/tide-clerk.bas) | Stamp papers before the rising tide reaches your desk. |
+| [Crow Bargain](crow-bargain/crow-bargain.bas) | Haggle with a crow whose patience shows only in its feathers. |
+| [Seed Almanac](seed-almanac/seed-almanac.bas) | Plant crops against a weather cycle you must discover. |
+| [Knot Tally](knot-tally/knot-tally.bas) | Undo knots in a rope where each pull twists its neighbours. |
+| [Bell Ringer](bell-ringer/bell-ringer.bas) | Ring a bell exactly when two clocks agree. |
+| [Paper Boat](paper-boat/paper-boat.bas) | Steer a paper boat by blowing, but every puff lingers. |
+| [Honest Scales](honest-scales/honest-scales.bas) | Buy from merchants whose weights drift after each sale. |
+| [Firefly Census](firefly-census/firefly-census.bas) | Count fireflies that each blink to their own rhythm. |
+| [Last Umbrella](last-umbrella/last-umbrella.bas) | Lend umbrellas so the right people stay dry. |
+| [Molehill Mayor](molehill-mayor/molehill-mayor.bas) | Flatten hills, but the earth has to go somewhere. |
+| [Nine Lives Jump](nine-lives-jump/nine-lives-jump.bas) | A cat leaps between sills, each leap as long as it dares. |
+| [Soup Balance](soup-balance/soup-balance.bas) | Season a soup where every spice changes two tastes. |
+| [Signal Fires](signal-fires/signal-fires.bas) | Relay a warning across hills before the wood runs out. |
+| [Sleepy Guard](sleepy-guard/sleepy-guard.bas) | Sneak past a guard whose yawns reveal when they will look. |
+| [Ferry Weights](ferry-weights/ferry-weights.bas) | Load a ferry so it never leans too far. |
+| [Cloud Shepherd](cloud-shepherd/cloud-shepherd.bas) | Merge clouds into rain clouds over the right fields. |
+| [Clockwork Hen](clockwork-hen/clockwork-hen.bas) | Wind a toy hen so it stops exactly on the egg. |
+| [Inkblot Heir](inkblot-heir/inkblot-heir.bas) | Read a will with smudged digits using the sums that survived. |
+| [Yo-Yo Orbit](yo-yo-orbit/yo-yo-orbit.bas) | Pump a swinging probe up to the right orbit. |
+| [Bucket Pour](bucket-pour/bucket-pour.bas) | Measure out an exact amount using two awkward buckets. |
+| [Light Hall](light-hall/light-hall.bas) | Press a lamp and its neighbours flip; darken the hall. |
+| [Number Bridge](number-bridge/number-bridge.bas) | Chain numbers with plus, minus and times to hit the target. |
+| [Frog Leap](frog-leap/frog-leap.bas) | Frogs jump over each other and the jumped frog vanishes. |
+| [Mirror Maze](mirror-maze/mirror-maze.bas) | Aim a laser through a field of mirrors to hit the gem. |
+| [Stack Sorter](stack-sorter/stack-sorter.bas) | Use one stack to turn a jumbled line into countdown order. |
+| [Cannon Lobber](cannon-lobber/cannon-lobber.bas) | Find the angle and power that drop a shell on the target. |
+| [Queue Bakery](queue-bakery/queue-bakery.bas) | Serve waiting customers in an order nobody storms out. |
+| [Paint Mixer](paint-mixer/paint-mixer.bas) | Work out which drops of three pots make the target colour. |
+| [Shell Dash](shell-dash/shell-dash.bas) | Run along the beach grabbing shells before the tide reaches them. |
+| [Magic Swap](magic-swap/magic-swap.bas) | Swap numbers in a 3 by 3 grid until every line adds to 15. |
+| [Turtle Code](turtle-code/turtle-code.bas) | Write a short program to steer a robot turtle to the flag. |
+| [Fake Coin](fake-coin/fake-coin.bas) | Find the one heavy coin with a handful of weighings. |
+| [Pogo Hops](pogo-hops/pogo-hops.bas) | Land exactly on the mark using three fixed hop sizes. |
+| [Shelf Insert](shelf-insert/shelf-insert.bas) | Slide books to new spots to sort a shelf in few moves. |
+| [Egg Drop](egg-drop/egg-drop.bas) | Find the breaking floor with few eggs and few drops. |
+| [Pebble Duel](pebble-duel/pebble-duel.bas) | Take pebbles in turn from a pile; the last one wins. |
+| [Pattern Prophet](pattern-prophet/pattern-prophet.bas) | Spot the hidden rule in a number run and name the next one. |
+| [Bridge Stroll](bridge-stroll/bridge-stroll.bas) | Walk a town crossing every bridge exactly once. |
+| [Knight Stars](knight-stars/knight-stars.bas) | Visit every star with a knight in a limited number of jumps. |
+| [Rule Ninety](rule-ninety/rule-ninety.bas) | Set a starting row so a ring of cells evolves into the target. |
+| [Logic Lock](logic-lock/logic-lock.bas) | Set the switches so a web of AND, OR and XOR gates outputs one. |
+| [Flash Memory](flash-memory/flash-memory.bas) | Memorise a flash of lights, then pick out the lit cells. |
+| [Plank Cutter](plank-cutter/plank-cutter.bas) | Fit all the ordered pieces onto the sticks of wood. |
+| [Torus Slide](torus-slide/torus-slide.bas) | Slide wrapping rows and columns to unscramble a grid. |
+| [Tile Sums](tile-sums/tile-sums.bas) | Pick tiles so every row and column adds to its target. |
+| [Backpack Picnic](backpack-picnic/backpack-picnic.bas) | Pack the tastiest picnic your basket can carry. |
+| [Cheap Commute](cheap-commute/cheap-commute.bas) | Walk right and down across a toll grid for under budget. |
+| [Nono Grid](nono-grid/nono-grid.bas) | Fill a picture grid using only the run-length clues. |
+| [Mower Maze](mower-maze/mower-maze.bas) | Mow every open square exactly once without backtracking. |
+| [Tilt Tray](tilt-tray/tilt-tray.bas) | Tilt a tray so every marble slides into the goal spots. |
+| [Meteor Lanes](meteor-lanes/meteor-lanes.bas) | Slip your ship between meteors, planning rows ahead. |
+| [Safe Cracker](safe-cracker/safe-cracker.bas) | Crack a numeric code from in-place counts and digit sums. |
+| [Chain Bombs](chain-bombs/chain-bombs.bas) | Light the fewest fuses to blow up every bomb through chain reactions. |
+| [Ghost Count](ghost-count/ghost-count.bas) | Flag every hidden ghost using the numbers around them. |
+| [Lot Planner](lot-planner/lot-planner.bas) | Choose when to restock so ordering and storage cost the least. |
+| [Balloon Burst](balloon-burst/balloon-burst.bas) | Pop balloons in the best order to earn the most points. |
+| [District Draw](district-draw/district-draw.bas) | Cut a row of voters into districts so you win the most. |
+| [Rewrite Lab](rewrite-lab/rewrite-lab.bas) | Turn one string into another using three rewriting rules. |
+| [Domino Fall](domino-fall/domino-fall.bas) | Push as few dominoes as you can to topple the whole row. |
+| [Sorting Network](sorting-network/sorting-network.bas) | Design a fixed row of swaps that sorts any input. |
+| [Planet Parade](planet-parade/planet-parade.bas) | Find the day when three orbiting planets line up as shown. |
+| [Weigh Sort](weigh-sort/weigh-sort.bas) | Rank hidden stones with as few balance weighings as possible. |
+| [Switchboard](switchboard/switchboard.bas) | Each switch flips its own set of lamps; darken them all. |
+| [Colour Flood](color-flood/color-flood.bas) | Flood the board from the corner to one colour in few moves. |
+| [Coin Grab](coin-grab/coin-grab.bas) | Take coins from the ends of a row against a rival who never errs. |
+| [Crate Tower](crate-tower/crate-tower.bas) | Stack crates so none is crushed by the weight above it. |
+| [Money Loop](money-loop/money-loop.bas) | Trade round a loop of currencies to end with more than you began. |
+| [Who Owns What](who-owns-what/who-owns-what.bas) | Match people to pets and houses from a list of clues. |
+| [Number Hopper](number-hopper/number-hopper.bas) | Each square tells you exactly how far to jump; reach the end. |
+| [Die Roll](die-roll/die-roll.bas) | Roll a die across a grid to land on the goal showing the right face. |
+| [Last Chair](last-chair/last-chair.bas) | Pick the one seat that survives a circle of eliminations. |
+| [Cup Shuffle](cup-shuffle/cup-shuffle.bas) | Follow a ball through a long list of swaps and rotations. |
+| [Ticker Tape](ticker-tape/ticker-tape.bas) | Read tomorrow's prices today and trade for the best profit. |
+| [Tile Cover](tile-cover/tile-cover.bas) | Cover every open square with dominoes, with no gaps. |
+| [Ring Lock](ring-lock/ring-lock.bas) | Spin three rings until every column of numbers adds up right. |
+| [Torch Crossing](torch-crossing/torch-crossing.bas) | Get everyone over a bridge in the dark before the torch dies. |
+| [Dig Distance](dig-distance/dig-distance.bas) | Find buried treasure using only how far each dig misses. |
+| [Soft Landing](soft-landing/soft-landing.bas) | Ease a lander down with careful, limited bursts of thrust. |
+| [Firebreak](firebreak/firebreak.bas) | Clear trees to stop a wildfire before it reaches the village. |
+| [Gray Rings](gray-rings/gray-rings.bas) | Free a row of locked rings, one legal toggle at a time. |
+| [Arrow Maze](arrow-maze/arrow-maze.bas) | Step onto arrows and get swept along to the goal. |
+| [Jug Measure](jug-measure/jug-measure.bas) | Measure an exact amount using two odd-sized jugs. |
+| [Disc Tower](disc-tower/disc-tower.bas) | Move a stack of discs to another peg, never a big disc on a small one. |
+| [Balance Beam](balance-beam/balance-beam.bas) | Place weights along a beam so it sits perfectly level. |
+| [Dial Buttons](dial-buttons/dial-buttons.bas) | Turn a clock-style dial to a target with only three odd buttons. |
+| [Queens Fill](queens-fill/queens-fill.bas) | Finish placing queens so none can capture another. |
+| [Toll Road](toll-road/toll-road.bas) | Find the cheapest route through a web of tolls within your budget. |
+| [Square Magic](square-magic/square-magic.bas) | Fill the blanks so every row, column and diagonal adds up the same. |
+| [Switch Matrix](switch-matrix/switch-matrix.bas) | Tangled switches each flip several lamps; turn them all off. |
+| [Peg Line](peg-line/peg-line.bas) | Jump pegs over neighbours along a line until only one is left. |
+| [Pancake Stack](pancake-stack/pancake-stack.bas) | Sort a stack of pancakes using only whole-stack-top flips. |
+| [Door Keys](door-keys/door-keys.bas) | Find the shortest way to the goal, fetching keys for locked doors. |
+| [Coin Purse](coin-purse/coin-purse.bas) | Pay an exact price using as few of your odd coins as you can. |
+| [Slice Sum](slice-sum/slice-sum.bas) | Pick pizza slices of odd sizes that make exactly one whole pizza. |
+| [Gold Run](gold-run/gold-run.bas) | Cross a gold field one column at a time, collecting the most gold. |
+| [Chute Chooser](chute-chooser/chute-chooser.bas) | Choose each roll yourself to climb ladders and dodge chutes. |
+| [Pair Sums](pair-sums/pair-sums.bas) | Pair up all the numbers so every pair has the same total. |
+| [Pocket Weather](pocket-weather/pocket-weather.bas) | Swap the sky between jars to keep three gardens alive. |
+| [Rumour Mill](rumour-mill/rumour-mill.bas) | Spread good news through a village of gossips. |
+| [Toll Troll](toll-troll/toll-troll.bas) | Pay each bridge's toll exactly with coins you cannot get back. |
+| [Domino Gardener](domino-gardener/domino-gardener.bas) | Plant dominoes so one push fells them all. |
+| [Snail Express](snail-express/snail-express.bas) | Race a snail by choosing when to let it rest. |
+| [Haunted Census](haunted-census/haunted-census.bas) | Find the ghost among lodgers from who is cold. |
+| [Jigsaw Fence](jigsaw-fence/jigsaw-fence.bas) | Cut planks so no offcut is wasted. |
+| [Metronome Thief](metronome-thief/metronome-thief.bas) | Turn a safe dial in step with a ticking clock. |
+| [Garden Of Three](garden-of-three/garden-of-three.bas) | Plant flowers so no two neighbours share a colour. |
+| [Courier Dice](courier-dice/courier-dice.bas) | Spend three dice on moving, fuel or repairs. |
+| [Orbit Shuffle](orbit-shuffle/orbit-shuffle.bas) | Spin rings of planets until they line up. |
+| [Penguin Huddle](penguin-huddle/penguin-huddle.bas) | Rotate penguins so none freezes at the edge. |
+| [Ink Maze](ink-maze/ink-maze.bas) | Draw a path that paints over every dry tile. |
+| [Barter Chain](barter-chain/barter-chain.bas) | Trade your way from a button to a crown. |
+| [Storm Kite](storm-kite/storm-kite.bas) | Keep a kite in the lucky air while lightning gathers. |
+| [Museum Night](museum-night/museum-night.bas) | Place guards so every painting is watched. |
+| [Slow Cure](slow-cure/slow-cure.bas) | Test potions on a clock to find the one antidote. |
+| [Beaver Dam](beaver-dam/beaver-dam.bas) | Stack logs before the flood, but heavy ones sink. |
+| [Comet Postman](comet-postman/comet-postman.bas) | Deliver letters using only gravity and one thruster. |
+| [Witness Line](witness-line/witness-line.bas) | Rebuild a queue from how far apart people stood. |
+| [Pearl Ledger](pearl-diver/pearl-diver.bas) | Surface with pearls before your breath debt is due. |
+| [Liars Lane](liars-lane/liars-lane.bas) | Work out who tells the truth on a street of knights and knaves. |
+| [Map Colors](map-colors/map-colors.bas) | Colour every region so no two neighbours share a colour. |
+| [Slot Picker](slot-picker/slot-picker.bas) | Book the greatest number of meetings that do not overlap. |
+| [Mini Sudoku](mini-sudoku/mini-sudoku.bas) | Fill the small grid so no number repeats in any row, column or box. |
+| [Skyline View](skyline-view/skyline-view.bas) | Place building heights using only how many you can see from the edges. |
+| [Bus Hopper](bus-hopper/bus-hopper.bas) | Plan bus rides from the first stop to the last with few transfers. |
+| [Tube Sort](tube-sort/tube-sort.bas) | Pour coloured balls between tubes until each tube holds one colour. |
+| [Green Wave](green-wave/green-wave.bas) | Time your departure so every traffic light on the road is green. |
+| [Rolling Pin Rush](rolling-pin-rush/rolling-pin-rush.bas) | Serve customers in the order that keeps every one of them waiting politely. |
+| [Bunched Buses](bunched-buses/bunched-buses.bas) | Hold buses at stops until the route is evenly spaced. |
+| [Siding Shunt](siding-shunt/siding-shunt.bas) | Sort wagons using a one-way siding. |
+| [Hourglass Chef](hourglass-chef/hourglass-chef.bas) | Time the soup exactly with two hourglasses. |
+| [Juggler's Pulse](jugglers-pulse/jugglers-pulse.bas) | Catch three balls on the beat they land. |
+| [Zipper Merge](zipper-merge/zipper-merge.bas) | Merge two lines of cars so no colours touch. |
+| [Stump Speech](stump-speech/stump-speech.bas) | Win three of five districts against a clever rival. |
+| [Lighthouse Sweep](lighthouse-sweep/lighthouse-sweep.bas) | Turn a beam to spot ships that creep along the coast. |
+| [Pantry Pairs](pantry-pairs/pantry-pairs.bas) | Combine jars; two of a kind make the next kind up. |
+| [Moon Phase Lock](moon-phase-lock/moon-phase-lock.bas) | Open a lock by matching the moon's slow cycle. |
+| [Sheepdog Bend](sheepdog-bend/sheepdog-bend.bas) | Steer a flock around a pond using only your whistle. |
+| [Stairwell Echo](stairwell-echo/stairwell-echo.bas) | Climb floors while a ghost repeats your steps late. |
+| [Fog Ferry](fog-ferry/fog-ferry.bas) | Sail by compass with a charts-only guess for current. |
+| [Sock Sorter](sock-sorter/sock-sorter.bas) | Pair socks from a drawer by feeling two at a time. |
+| [Conveyor Sushi](conveyor-sushi/conveyor-sushi.bas) | Grab plates as they pass, but your stomach only holds so much. |
+| [Robbers Row](robbers-row/robbers-row.bas) | Rob houses without touching two neighbours. |
+| [Hailstone Hop](hailstone-hop/hailstone-hop.bas) | Walk a number down to 1, choosing how to fix the odd ones. |
+| [Odd Calculator](odd-calculator/odd-calculator.bas) | Reach the target on a calculator whose keys change after use. |
+| [Ternary Scale](ternary-scale/ternary-scale.bas) | Weigh a parcel with weights of 1, 3, 9 and 27 on either pan. |
+| [Magnet Marbles](magnet-marbles/magnet-marbles.bas) | Pull and push marbles along a groove to match a pattern. |
+| [Dial A Door](dial-a-door/dial-a-door.bas) | Open a clock door by matching hours with spinning hands. |
+| [Fishmonger Clock](fishmonger-clock/fishmonger-clock.bas) | Sell fish before they spoil, but price jumps by the hour. |
+| [Suitcase Squeeze](suitcase-squeeze/suitcase-squeeze.bas) | Pack three bags to an even weight. |
+| [Pillow Fort](pillow-fort/pillow-fort.bas) | Stack pillows on two piles, each pile stepping down in size. |
+| [Ghost Leg](ghost-leg/ghost-leg.bas) | Add rungs to a ladder so your path reaches the prize. |
+| [Companion Row](companion-row/companion-row.bas) | Plant at either end of a row to score friendly pairs. |
+| [Coat Hooks](coat-hooks/coat-hooks.bas) | Sort coats by moving them one at a time into the empty hook. |
+| [Bridge Return](bridge-return/bridge-return.bas) | Cross a bridge and come back, but planks wear out. |
+| [Seesaw Seating](seesaw-seating/seesaw-seating.bas) | Seat children so the seesaw balances exactly. |
+| [Jump Rope Count](jump-rope-count/jump-rope-count.bas) | Jump each time the rope swings under your feet. |
+| [Necklace Snip](necklace-snip/necklace-snip.bas) | Snip beads whose two neighbours match, down to a short string. |
+| [Scoop Tower](scoop-tower/scoop-tower.bas) | Stack ice-cream scoops that never repeat a flavour in a row of three. |
+| [Thermostat War](thermostat-war/thermostat-war.bas) | Hold a room at a comfy temperature while someone fights you. |
+| [Cuckoo Clock](cuckoo-clock/cuckoo-clock.bas) | Catch the cuckoo when it pops out, never when it hides. |
+| [Crooked Coin](crooked-coin/crooked-coin.bas) | Flip a coin of unknown crookedness, then bet which face it favours. |
+| [Lamp Post Relay](lamp-post-relay/lamp-post-relay.bas) | Light a street by passing flame along posts of different reach. |
+| [Gear Train](gear-train/gear-train.bas) | Pick gears so the last wheel turns exactly the right way round. |
+| [Rooftop Leap](rooftop-leap/rooftop-leap.bas) | Leap rooftops where each roof dictates your next jump length. |
+| [Tea Blend](tea-blend/tea-blend.bas) | Blend three leaves until the cup tastes just right. |
+| [Pawn Ladder](pawn-ladder/pawn-ladder.bas) | Climb a ladder whose steps sometimes swap places under you. |
+| [Scarecrow Shift](scarecrow-shift/scarecrow-shift.bas) | Move scarecrows so every crow patch is covered exactly twice. |
+| [Vault Of Sums](vault-of-sums/vault-of-sums.bas) | Open a vault whose digits must add up on every side. |
+| [Whisper Chain](whisper-chain/whisper-chain.bas) | Pass a message down a line where each person garbles it a little. |
+| [Canyon Echo](canyon-echo/canyon-echo.bas) | Find the one correct tunnel by listening to how the echoes change. |
+| [Barrel Roll Lane](barrel-roll-lane/barrel-roll-lane.bas) | Roll barrels down three lanes, the heavy ones slow the rest. |
+| [Wishing Well](wishing-well/wishing-well.bas) | Drop coins in a well that gives back a changing multiple. |
+| [Sundae Sort](sundae-sort/sundae-sort.bas) | Rearrange a tower of scoops with a single flip of the top few. |
+| [Gravity Golf](gravity-golf/gravity-golf.bas) | Putt past a heavy planet that bends your ball toward it. |
+| [Domino Chain](domino-chain/domino-chain.bas) | Lay every domino in one unbroken chain. |
+| [House Cup Sort](house-cup-sort/house-cup-sort.bas) | Sort pupils into three equal houses with no rivals together. |
+| [Twin Towers](twin-towers/twin-towers.bas) | Move blocks between two towers until they stand level. |
+| [Deli Deque](deli-deque/deli-deque.bas) | Build a sandwich by taking ingredients from either end of the counter. |
+| [Lawn Level](lawn-level/lawn-level.bas) | Mow to one height; only the tall grass is cut. |
+| [Treasure Wheel](treasure-wheel/treasure-wheel.bas) | Spin a wheel of prizes and decide when to stop spinning. |
+| [Brick Oven Timer](brick-oven-timer/brick-oven-timer.bas) | Bake loaves that finish on different clocks without a single burn. |
+| [Bat Cave Light](bat-cave-light/bat-cave-light.bas) | Flash a torch to see bats without waking them. |
+| [Parade Order](parade-order/parade-order.bas) | Line up parade floats from a pile of clues. |
+| [Pyramid Sums](pyramid-sums/pyramid-sums.bas) | Rebuild a pyramid where every stone is the sum of the two below. |
+| [Avalanche Triangle](snow-triangle/snow-triangle.bas) | Roll a snowball down a mountain choosing left or right. |
+| [Silent Auction](silent-auction/silent-auction.bas) | Buy lots whose rival bids you already know. |
+| [Wind Layers](wind-layers/wind-layers.bas) | Pick a balloon altitude each turn to drift onto the field. |
+| [Cat Patrol](cat-patrol/cat-patrol.bas) | Sneak a mouse to the cheese on a cat's fixed beat. |
+| [Round Table](round-table/round-table.bas) | Seat guests so each sits beside someone they like. |
+| [Hop Swap](hop-swap/hop-swap.bas) | Sort a row by swapping items that sit two places apart. |
+| [Triple Twirl](triple-twirl/triple-twirl.bas) | Sort a row by twirling any three neighbours one place round. |
+| [Gate Rhythm](gate-rhythm/gate-rhythm.bas) | Cross laser gates that open on their own beats. |
+| [Cable Cutter](cable-cutter/cable-cutter.bas) | Cut a cable into pieces that earn the most. |
+| [Fuel Stops](fuel-stops/fuel-stops.bas) | Reach the end of a road on the cheapest fuel. |
+| [Karaoke Night](karaoke-night/karaoke-night.bas) | Book songs that never overlap to reach a crowd-pleasing total. |
+
 ## Passwords
 
-Each new game has its own password format key, so a password from one game is rejected by the others.
+Each new game has its own password format key, so a password from one game is rejected by the others. The 253 smaller games use eight letters; the single-mechanic games use nine.
