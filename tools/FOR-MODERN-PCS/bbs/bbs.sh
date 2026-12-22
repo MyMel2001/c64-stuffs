@@ -589,11 +589,12 @@ web_run() {
   # Ask the client for character-at-a-time mode: WILL SGA, WILL ECHO, DO SGA
   printf '\377\373\003\377\373\001\377\375\003' >&4
 
-  # PETSCII terminals are 40x25: give w3m a matching pty (one row spare, so the
-  # bottom-right cell is never written and the C64 screen never scrolls).
+  # PETSCII terminals are 40x25, or 40x24 when the client's status bar is on
+  # (SyncTerm). Give w3m a 40x23 pty: two rows spare, so the last visible row is
+  # never filled and the client never scrolls, whichever way the status bar is set.
   [ "$PETSCII" = 1 ] && printf '\033[?9001h'     # converter into terminal (VT100) mode
   local sz=""
-  [ "$PETSCII" = 1 ] && sz="stty rows 24 cols 40 -onlcr; "
+  [ "$PETSCII" = 1 ] && sz="stty rows 23 cols 40 -onlcr; "
   if [ "$(uname -s)" = Darwin ]; then
     HOME="$DIR/web/jar/$USER_NAME" TERM=vt100 perl "$DIR/xfer.pl" keys "$SAW_CR" \
       script -q /dev/null sh -c "${sz}"'exec w3m -cols 40 "$1"' sh "$url"

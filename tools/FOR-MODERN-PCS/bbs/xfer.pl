@@ -487,7 +487,7 @@ sub run_petscii {
     if ($priv) {
       if ($p eq '9001') {
         $vt = ($f eq 'h') ? 1 : 0;
-        ($top, $bot) = (0, $vt ? $H - 2 : $H - 1);
+        ($top, $bot) = (0, $vt ? $H - 3 : $H - 1);   # terminal mode: 23 rows, see bbs.sh
         ($rev, $crev, $saved) = (0, 0, undef);
         $clear->();
       }
@@ -528,9 +528,10 @@ sub run_petscii {
     elsif ($f eq 'S') { $scroll->($top, $bot, $one, 1, 1) }
     elsif ($f eq 'T') { $scroll->($top, $bot, $one, -1, 1) }
     elsif ($f eq 'r') {
-      my ($t, $b) = (($n[0] || 1) - 1, (($n[1] // 0) || $H - ($vt ? 1 : 0)) - 1);
-      ($top, $bot) = ($clamp->($t, 0, $H - 1), $clamp->($b, 0, $H - 1));
-      ($top, $bot) = (0, $H - 1) if $top >= $bot;
+      my ($t, $b) = (($n[0] || 1) - 1, (($n[1] // 0) || $H - ($vt ? 2 : 0)) - 1);
+      my $max = $vt ? $H - 3 : $H - 1;
+      ($top, $bot) = ($clamp->($t, 0, $max), $clamp->($b, 0, $max));
+      ($top, $bot) = (0, $max) if $top >= $bot;
       $goto->(0, 0);
     }
     elsif ($f eq 'm') {
