@@ -582,7 +582,11 @@ user_home() {  # the caller's own homepage, or the sysop's default
 web_run() {
   local url=$1 q
   if ! valid_url "$url"; then say "That is not a valid address."; pause; return; fi
-  mkdir -p "$DIR/web/jar/$USER_NAME"
+  # Incognito: every browsing session gets a throwaway HOME (cookies, history,
+  # cache), deleted when the session ends. Its path also marks the processes.
+  local jar
+  jar=$(mktemp -d "${TMPDIR:-/tmp}/bbs-w3m.XXXXXX") || { say "Cannot start the browser."; pause; return; }
+  : > "$jar/config"
   log_event "WEB $USER_NAME $url"
   q=$(printf '%q' "$url")
 
@@ -596,14 +600,17 @@ web_run() {
   local sz=""
   [ "$PETSCII" = 1 ] && sz="stty rows 23 cols 40 -onlcr; "
   if [ "$(uname -s)" = Darwin ]; then
-    HOME="$DIR/web/jar/$USER_NAME" TERM=vt100 perl "$DIR/xfer.pl" keys "$SAW_CR" \
-      script -q /dev/null sh -c "${sz}"'exec w3m -cols 40 "$1"' sh "$url"
+    HOME="$jar" TERM=vt100 perl "$DIR/xfer.pl" keys "$SAW_CR" \
+      script -q /dev/null sh -c "${sz}"'exec w3m -config "$2/config" -cols 40 "$1"' sh "$url" "$jar"
   else
-    HOME="$DIR/web/jar/$USER_NAME" TERM=vt100 perl "$DIR/xfer.pl" keys "$SAW_CR" \
-      script -qc "${sz}exec w3m -cols 40 $q" /dev/null
+    HOME="$jar" TERM=vt100 perl "$DIR/xfer.pl" keys "$SAW_CR" \
+      script -qc "${sz}exec w3m -config $jar/config -cols 40 $q" /dev/null
   fi
 
   [ "$PETSCII" = 1 ] && printf '\033[?9001l'     # converter back to plain BBS text
+  # Make sure no w3m of this session survives, then forget everything it stored.
+  pkill -KILL -f "w3m -config $jar/config" 2>/dev/null
+  rm -rf "$jar"
   SAW_CR=0; PENDING=0
   # The BBS menus keep the server echoing, so nothing to switch back.
   clear_screen
@@ -813,12 +820,28 @@ start_server() {
     echo "Web browser is enabled but w3m is not installed. Web menu hidden." >&2
   fi
   echo "Web browser: $([ "$WEB_ENABLED" = 1 ] && echo "on, home $WEB_HOME" || echo off)"
-  exec ncat -lk -p "$PORT" --max-conns 64 --sh-exec "\"$BASH\" \"$DIR/bbs.sh\" session"
+  # Supervise ncat: a caller leaving (idle boot, hangup, a crashed session) must
+  # never take the listener down. If ncat ever exits, log why and start it again.
+  # Ctrl-C / TERM stop the server for real.
+  local pid="" stop=0 rc
+  trap 'stop=1; [ -n "$pid" ] && kill "$pid" 2>/dev/null' INT TERM
+  trap '' HUP PIPE
+  while [ "$stop" = 0 ]; do
+    ncat -lk -p "$PORT" --max-conns 64 --sh-exec "\"$BASH\" \"$DIR/bbs.sh\" session" &
+    pid=$!
+    wait "$pid"; rc=$?
+    while [ "$stop" = 0 ] && kill -0 "$pid" 2>/dev/null; do wait "$pid"; rc=$?; done   # wait is cut short by a trapped signal
+    [ "$stop" = 1 ] && break
+    log_event "SERVER ncat exited (status $rc), restarting"
+    sleep 1
+  done
+  exit 0
 }
 
 case "${1:-start}" in
   start)   start_server ;;
   session)
+    trap '' HUP PIPE
     if [ -f "$DIR/login-screen.seq" ] || [ -f "$DIR/welcome.seq" ] || [ -f "$DIR/goodbye.seq" ]; then
       exec 4>&1
       export PETSCII=1

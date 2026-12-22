@@ -375,17 +375,14 @@ sub run_keys {
   $SIG{PIPE} = 'IGNORE';
   # If the caller drops (or we are signalled), end the whole child tree
   # (script, sh, w3m), or w3m is left running on an orphaned pty.
-  my $kill_tree;
-  $kill_tree = sub {
-    my ($p, $sig) = @_;
-    my @kids = split ' ', (`pgrep -P $p 2>/dev/null` // '');
-    $kill_tree->($_, $sig) for @kids;
-    kill $sig, $p;
-  };
+  my $tree;
+  $tree = sub { my $p = shift; ($p, map { $tree->($_) } split ' ', (`pgrep -P $p 2>/dev/null` // '')) };
   $on_hangup = sub {
-    $kill_tree->($pid, 'HUP');
-    select(undef, undef, undef, 0.3);
-    $kill_tree->($pid, 'KILL');
+    my @all = $tree->($pid);            # list the whole tree BEFORE killing: once the
+    kill 'HUP', @all;                   # parent dies the children are reparented and
+    select(undef, undef, undef, 0.3);   # could no longer be found through it
+    @all = (@all, grep { my $k = $_; !grep { $_ == $k } @all } $tree->($pid));
+    kill 'KILL', @all;
     waitpid($pid, 1);
   };
   $SIG{$_} = sub { $on_hangup->(); exit 1 } for qw(HUP TERM INT);
