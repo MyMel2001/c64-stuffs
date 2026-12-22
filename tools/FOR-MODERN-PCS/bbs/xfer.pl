@@ -26,13 +26,14 @@ my ($iac, $verb) = (0, 0);       # telnet command parser state
 
 # ---------------------------------------------------------------- input
 # One byte straight off the wire. No buffering, so nothing is lost when we exit.
+our $on_hangup;                  # run_keys sets this to stop its child
 sub raw_byte {
   my ($timeout) = @_;
   my $bits = '';
   vec($bits, fileno(STDIN), 1) = 1;
   return undef unless select($bits, undef, undef, $timeout) > 0;
   my $n = sysread(STDIN, my $c, 1);
-  exit 1 unless $n;              # caller hung up
+  if (!$n) { $on_hangup->() if $on_hangup; exit 1 }   # caller hung up
   return ord $c;
 }
 
@@ -372,6 +373,22 @@ sub run_keys {
   local $SIG{PIPE} = 'DEFAULT';
   my $pid = open(my $in, '|-', @cmd) or exit 1;
   $SIG{PIPE} = 'IGNORE';
+  # If the caller drops (or we are signalled), end the whole child tree
+  # (script, sh, w3m), or w3m is left running on an orphaned pty.
+  my $kill_tree;
+  $kill_tree = sub {
+    my ($p, $sig) = @_;
+    my @kids = split ' ', (`pgrep -P $p 2>/dev/null` // '');
+    $kill_tree->($_, $sig) for @kids;
+    kill $sig, $p;
+  };
+  $on_hangup = sub {
+    $kill_tree->($pid, 'HUP');
+    select(undef, undef, undef, 0.3);
+    $kill_tree->($pid, 'KILL');
+    waitpid($pid, 1);
+  };
+  $SIG{$_} = sub { $on_hangup->(); exit 1 } for qw(HUP TERM INT);
   my $after_cr = $skip;
   until (waitpid($pid, 1) == $pid) {           # 1 = WNOHANG
     my $b = get_byte(0.1, 1);
