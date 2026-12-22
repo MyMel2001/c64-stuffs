@@ -1,10 +1,10 @@
 # Game index
 
-200 single-mechanic games, 253 smaller ones, Candy Chase and the 4 originals.
+200 single-mechanic games, 253 smaller ones, Grab the Auto 6.4, Candy Chase and the 4 originals.
 
 Run `./build.sh` to build every game into `build/<folder>/` (a `.prg` and a `.d64` each), or `./build.sh <folder> ...` for just some. It needs VICE's `petcat` and `c1541`.
 
-The new games are built on 85 different game mechanics. Each row below is one mechanic; its games share that core and change a rule.
+The new games are built on 85 different game mechanics. Each of rows 1 to 85 below is one mechanic; its games share that core and change a rule. Row 86 is an open-world game of its own.
 
 ## Originals
 
@@ -106,6 +106,7 @@ The new games are built on 85 different game mechanics. Each row below is one me
 | 83 | [Wagon Trail](wagon-trail/wagon-trail.bas) · [Winter Road](winter-road/winter-road.bas) · [Bandit Country](bandit-country/bandit-country.bas) |
 | 84 | [Deep Line](deep-line/deep-line.bas) · [Shark Waters](shark-waters/shark-waters.bas) · [Snapping Line](snapping-line/snapping-line.bas) |
 | 85 | [Treasure Dive](treasure-dive/treasure-dive.bas) |
+| 86 | [Grab the Auto 6.4](grab-the-auto-6.4/grab-the-auto-6.4.bas) |
 
 ## Single-mechanic games
 
@@ -316,4 +317,4 @@ The new games are built on 85 different game mechanics. Each row below is one me
 
 ## Passwords
 
-Each new game has its own password format key, so a password from one game is rejected by the others. The 253 smaller games use eight letters; the single-mechanic games use nine.
+Each new game has its own password format key, so a password from one game is rejected by the others. Grab the Auto 6.4 has no password. The 253 smaller games use eight letters; the single-mechanic games use nine.
