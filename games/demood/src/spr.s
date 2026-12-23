@@ -389,8 +389,9 @@ scd
  cmp #$ff
  beq wep
  tay
- lda #$ff
+ lda #$ff                 ; mark as used: both bytes, or it can win the next pick again
  sta VISFH,y
+ sta VISFL,y
  sty tmpa
  jsr placeent
  jmp pick
