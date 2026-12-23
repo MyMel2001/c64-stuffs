@@ -7,10 +7,11 @@ A Commodore 64 BASIC V2 game. Note that the LICENSE file in the root of this rep
 ## How to play
 
 ```
-BRING SALT, HEAT AND SOUR TO TARGET. 1
-PEPPER: HEAT+3 SALT+1 2 LEMON:  SOUR+3
-HEAT-1 3 BRINE:  SALT+3 SOUR-1 4
-WATER:  ALL -1
+BRING SALT, HEAT AND SOUR TO TARGET:
+1 PEPPER: HEAT+3 SALT+1
+2 LEMON:  SOUR+3 HEAT-1
+3 BRINE:  SALT+3 SOUR-1
+4 WATER:  ALL -1
 ```
 
 ## Levels and passwords

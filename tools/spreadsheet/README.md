@@ -6,7 +6,7 @@ A Commodore 64 BASIC V2 application.
 
 ## How to use
 
-8 columns (A to H) by 20 rows. A cell holds a number, text, or a formula starting with `=`: `+ - * / ( )`, cell names such as `B3`, and `SUM`, `AVG`, `MIN`, `MAX` over a range like `A1:A9`. A bad formula or division by zero shows `ERR`.
+8 columns (A to H) by 20 rows. A cell holds a number, text, or a formula starting with `=`: `+ - * / ( )`, cell names such as `B3`, and `SUM`, `AVG`, `MIN`, `MAX` over a range like `A1:A9`. A bad formula, division by zero or cells that refer to each other in a circle show `ERR`.
 
 | Key | Action |
 |---|---|

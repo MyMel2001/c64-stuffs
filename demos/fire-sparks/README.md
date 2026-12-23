@@ -1,6 +1,6 @@
 # Fire Sparks
 
-Rows of embers are fed to the bottom of the screen and the Kernal's own scroll carries them up. Each cycle starts dense and yellow and thins to red dots.
+Rows of embers are fed to the bottom of the screen and the Kernal's own scroll carries them up. The solid base of each flame is white and yellow, and it thins to orange embers and red dots.
 
 - Technique: Kernal scrolling as an effect.
 

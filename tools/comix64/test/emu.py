@@ -8,7 +8,7 @@ emu.py screen            show the screen
 emu.py wait TEXT [secs]  wait until TEXT is on screen
 emu.py stop
 """
-import codecs, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, time
+import codecs, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VICE = os.environ.get("VICE_BIN", "/Applications/vice-arm64-gtk3-3.10/bin")
@@ -56,7 +56,15 @@ def monitor(*cmds):
     c.close()
     return json.loads(buf)
 
-def serve():
+def drain(fd):
+    """keep VICE's terminal from filling up"""
+    try:
+        while os.read(fd, 65536): pass
+    except OSError:
+        pass
+
+def serve(tty=None):
+    if tty: threading.Thread(target=drain, args=(int(tty),), daemon=True).start()
     for _ in range(60):
         time.sleep(0.5)
         try:
@@ -145,13 +153,20 @@ def start(disk=None, extra=()):
     copy = STATE + ".d64"
     shutil.copy(disk or os.path.join(HERE, "comix64.d64"), copy)
     log = open(STATE + ".log", "w")
+    env = dict(os.environ)
+    if sys.platform != "darwin":        # the SDL build needs these to run without a window
+        env.setdefault("SDL_VIDEODRIVER", "dummy")
+        env.setdefault("SDL_AUDIODRIVER", "dummy")
+    master, tty = os.openpty()          # VICE 3.10 on Linux crashes if its output is not a terminal
     p = subprocess.Popen([os.path.join(VICE, "x64sc"), "-default", "-console", "-warp",
                           "-sounddev", "dummy", "+confirmonexit",
                           "-remotemonitor", "-remotemonitoraddress", "ip4://127.0.0.1:%d" % PORT,
                           *extra, "-autostart", copy],
-                         stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
-    d = subprocess.Popen([sys.executable, os.path.abspath(__file__), "serve"], stdout=log, stderr=log,
-                         stdin=subprocess.DEVNULL, start_new_session=True)
+                         stdout=tty, stderr=tty, stdin=subprocess.DEVNULL, start_new_session=True, env=env)
+    os.close(tty)
+    d = subprocess.Popen([sys.executable, os.path.abspath(__file__), "serve", str(master)], stdout=log, stderr=log,
+                         stdin=subprocess.DEVNULL, start_new_session=True, pass_fds=(master,))
+    os.close(master)
     open(STATE + ".pid", "w").write("%d %d" % (p.pid, d.pid))
     for _ in range(60):
         time.sleep(0.5)
@@ -183,6 +198,6 @@ if __name__ == "__main__":
         print(screen())
         sys.exit(0 if ok else 1)
     elif cmd == "serve":
-        serve()
+        serve(*args)
     elif cmd == "stop":
         stop()

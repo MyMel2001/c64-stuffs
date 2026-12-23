@@ -3,8 +3,7 @@ int grid[64];
 int seed;
 
 int rnd_next(int m) {
-    seed = seed * 75 + 74;
-    if (seed < 0) seed = 0 - seed;
+    seed = (seed * 37 + 11) % 509;   /* stays inside 16 bits */
     return seed % m;
 }
 
@@ -41,6 +40,7 @@ int main(void) {
         cls();
         for (i = 0; i < 64; i++) {
             if (grid[i]) putchar(81); else putchar(46);
+            if (i % 8 == 7) putchar(13);
         }
         wait(30);
     }

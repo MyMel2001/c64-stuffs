@@ -302,7 +302,7 @@ def front_js(src):
 
 
 # ---------------------------------------------------------------- Python
-PY_NAMES = {'and': '&&', 'or': '||', 'not': '!'}
+PY_NAMES = {'and': '&&', 'or': '||', 'not': 'not'}
 PY_CONSTS = {'True': 1, 'False': 0, 'None': 0}
 
 
@@ -358,6 +358,9 @@ def py_line(lt, ln):
     head = out[0][1] if out[0][0] == 'id' else None
     if head == 'pass':
         return []
+    if head == 'global':                            # noted by CodeGen.func_body
+        return [('id', '__global__', ln), ('op', '(', ln)] + \
+            [('str', v, l) if k == 'id' else (k, v, l) for k, v, l in out[1:]] + [('op', ')', ln)]
     if head == 'elif':
         return [('id', 'else', ln), ('id', 'if', ln)] + out[1:]
     if head == 'def':
@@ -422,10 +425,17 @@ ASSIGN_OPS = {'=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>='}
 PREC = {'||': 1, '&&': 2, '|': 3, '^': 4, '&': 5, '==': 6, '!=': 6,
         '<': 7, '>': 7, '<=': 7, '>=': 7, '<<': 8, '>>': 8,
         '+': 9, '-': 9, '*': 10, '/': 10, '//': 10, '%': 10}
+COMPARE = ('==', '!=', '<', '>', '<=', '>=')
+# Python: comparisons bind looser than | ^ &, and 'not' looser still
+PY_PREC = {'||': 1, '&&': 2, '==': 3, '!=': 3, '<': 3, '>': 3, '<=': 3, '>=': 3,
+           '|': 4, '^': 5, '&': 6, '<<': 8, '>>': 8,
+           '+': 9, '-': 9, '*': 10, '/': 10, '//': 10, '%': 10}
 
 
 class Parser:
-    def __init__(self, toks):
+    def __init__(self, toks, lang='c'):
+        self.py = lang == 'py'
+        self.prec = PY_PREC if self.py else PREC
         self.t = toks + [('eof', None, toks[-1][2] if toks else 0)]
         self.i = 0
 
@@ -637,18 +647,28 @@ class Parser:
         return c
 
     def binary(self, minp):
-        lhs = self.unary()
+        lhs, last = self.unary(), None
         while True:
             t = self.tk()
-            p = PREC.get(t[1]) if t[0] == 'op' else None
+            p = self.prec.get(t[1]) if t[0] == 'op' else None
             if p is None or p < minp:
                 return lhs
             self.i += 1
-            lhs = ('bin', t[1], lhs, self.binary(p + 1))
+            rhs = self.binary(p + 1)
+            if self.py and t[1] in COMPARE and last is not None:     # a < b < c
+                if not ast_pure(last):
+                    self.error('the middle of a chained comparison must be a simple value')
+                lhs = ('bin', '&&', lhs, ('bin', t[1], last, rhs))
+            else:
+                lhs = ('bin', t[1], lhs, rhs)
+            last = rhs if t[1] in COMPARE else None
 
     def unary(self):
         t = self.tk()
         if t[0] == 'op':
+            if t[1] == 'not':
+                self.i += 1
+                return ('un', '!', self.binary(3))
             if t[1] in ('-', '+', '!', '~'):
                 self.i += 1
                 a = self.unary()
@@ -707,9 +727,9 @@ class Parser:
         self.error(f"expected expression before {self.desc()}")
 
 
-def parse(toks):
+def parse(toks, lang='c'):
     """Returns (functions, global_declarations, top_level_statements)."""
-    return Parser(toks).program()
+    return Parser(toks, lang).program()
 
 
 # ============================================================ code generator
@@ -805,6 +825,18 @@ def ast_pure(e):
     return False
 
 
+def may_fail(e):
+    """Could evaluating e stop the BASIC program? (bad subscript, division by zero, root of a negative)"""
+    for n in iter_nodes(e):
+        if len(n) == 3 and n[0] == 'index' and ast_const(n[2]) is None:
+            return True
+        if len(n) == 4 and n[0] == 'bin' and n[1] in ('/', '//', '%') and not ast_const(n[3]):
+            return True
+        if len(n) == 3 and n[0] == 'call' and n[1] == 'sqrt':
+            return True
+    return False
+
+
 def ast_const(e):
     if e is None:
         return None
@@ -884,7 +916,7 @@ def inlineable(items):
 
 
 def basic_str(s):
-    """C string -> BASIC string expression (quotes and newlines need CHR$ calls)."""
+    """C string -> list of BASIC string expressions (quotes and newlines need CHR$ calls)."""
     pieces, buf = [], []
 
     def flush():
@@ -898,13 +930,16 @@ def basic_str(s):
         elif ch == '\n':
             flush()
             pieces.append('CHR$(13)')
-        elif ch.isascii():
+        elif ch.isalnum() and ch.isascii() or ch in " !#$%&'()*+,-./:;<=>?@[]^":
             buf.append(ch)
+        elif ch.isascii():                          # petcat would misread { } \\ _ and control codes
+            flush()
+            pieces.append(f"CHR$({ {'_': 164, '|': 221, chr(9): 32}.get(ch, ord(ch)) })")
         else:
             buf.append('?')
     flush()
     pieces = [p for p in pieces if p != '""'] or ['""']
-    return '+'.join(pieces)
+    return pieces
 
 
 class CodeGen:
@@ -1130,11 +1165,11 @@ class CodeGen:
         saved, self.out = self.out, []
         eb = self.gen(bnode)
         bpre, self.out = self.out, saved
-        if not bpre:                                # no statements needed: plain BASIC AND/OR
+        if not bpre and not may_fail(bnode):        # no statements needed: plain BASIC AND/OR
             na, nb = self.truth(ea), self.truth(eb)
             p, word = (PREC_AND, 'AND') if op == '&&' else (PREC_OR, 'OR')
             return Ex(f"{paren(na, p)} {word} {paren(nb, p, True)}", p, 'int', True)
-        # The right operand needs statements, so they must run only when required.
+        # The right operand needs statements or could fail, so it must run only when required.
         t = self.temp('int')
         end = self.label()
         if op == '&&':
@@ -1300,6 +1335,11 @@ class CodeGen:
             raise CompileError(f"too many initializers for array '{name}'")
         sym = self.declare(name, typ, arr=True)
         self.dims.append(f"DIM {sym.ref()}({n - 1})")
+        if init is not None and len(vals) < n and self.cur_ret is not None:
+            t = self.temp('float')                 # a later call must clear what the last one left
+            self.emit(f"FOR {t.ref()}={len(vals)} TO {n - 1}")
+            self.emit(f"{sym.ref()}({t.ref()})=0")
+            self.emit(f"NEXT {t.ref()}")
         for i, v in enumerate(vals):
             self.emit(f"{sym.ref()}({i})={self.coerce(typ, self.valx(self.gen(v))).text}")
 
@@ -1308,6 +1348,13 @@ class CodeGen:
         self.loops = []
         self.place('F:' + fn.name)
         self.scopes.append(dict(fn.scope))
+        if self.opts.lang == 'py':                  # names assigned in a Python function are local
+            shared = {a[1] for n in iter_nodes(fn.body) if len(n) == 3 and n[0] == 'call'
+                      and n[1] == '__global__' for a in n[2]}
+            for n in iter_nodes(fn.body):
+                if len(n) == 4 and n[0] == 'assign' and n[2][0] == 'var' \
+                        and n[2][1] not in shared and n[2][1] not in self.scopes[-1]:
+                    self.declare(n[2][1], 'float')
         self.stmt(fn.body)
         self.scopes.pop()
         if not (self.out and self.out[-1] == ('s', 'RETURN')):    # no dead code after a final return
@@ -1439,6 +1486,9 @@ class CodeGen:
             outer = self.lookup(name)
             if outer is None or outer.arr or outer.typ != 'int':
                 return None
+            if outer is self.globals.get(name) and \
+                    any(len(n) == 3 and n[0] == 'call' and n[1] in self.funcs for n in iter_nodes(body)):
+                return None                        # a called function may use the global counter
         else:
             return None
         if cnode is None or cnode[0] != 'bin' or cnode[1] not in ('<', '<=', '>', '>=') \
@@ -1487,11 +1537,21 @@ class CodeGen:
             end_text = {'<': f"{paren(le, PREC_ADD)}-1", '<=': le.text,
                         '>': f"{paren(le, PREC_ADD)}+1", '>=': le.text}[op]
         step_text = '' if delta == 1 else f" STEP {delta}"
-        self.emit(f"FOR {sym.ref()}={sv.text} TO {end_text}{step_text}")
+        runs = sv.const is not None and lc is not None and \
+            {'<': sv.const < lc, '<=': sv.const <= lc, '>': sv.const > lc, '>=': sv.const >= lc}[op]
+        first, skip = sv.text, None
+        if not runs:                               # BASIC always runs a FOR body once, C may not
+            skip = self.label()
+            self.emit(f"{sym.ref()}={sv.text}")
+            self.emit(f"IF {sym.ref()}{'>' if delta > 0 else '<'}{end_text} THEN GOTO {J(skip)}")
+            first = sym.ref()
+        self.emit(f"FOR {sym.ref()}={first} TO {end_text}{step_text}")
         self.scopes.append({name: sym})
         self.stmt(body)
         self.scopes.pop()
         self.emit(f"NEXT {sym.ref()}")
+        if skip is not None:
+            self.place(skip)
         if outer is not None:                      # C leaves the variable at its final value
             self.emit(f"{outer.ref()}={sym.ref()}")
 
@@ -1522,9 +1582,11 @@ def _print(g, args, newline):
     parts = []
     for a in args:
         if a[0] == 'str':
-            parts.append(basic_str(a[1]))
+            parts.extend(basic_str(a[1]))
         else:
             parts.append(g.valx(g.gen(a)).text)
+    while len(';'.join(parts)) > 60 and len(parts) > 1:     # too long for one line: print it in pieces
+        g.emit(f'PRINT {parts.pop(0)};')
     body = ';'.join(parts)
     if newline:
         g.emit('PRINT ' + body if body else 'PRINT')
@@ -1560,7 +1622,9 @@ def _file_io(g, args, save):
     t = g.temp('int')
     tape, opened, top, end = g.label(), g.label(), g.label(), g.label()
     g.emit(f"IF {dev.text}=1 THEN GOTO {J(tape)}")
-    if save:
+    if save:                                        # remove an older file of this name first
+        g.emit(f'OPEN 15,{dev.text},15,"S0:{name}"')
+        g.emit('CLOSE 15')
         g.emit(f'OPEN 2,{dev.text},2,"{name},S,W"')
     else:
         g.emit(f'OPEN 2,{dev.text},2,"{name}"')
@@ -1735,6 +1799,7 @@ def b_load_array(g, a):
 
 
 BUILTINS = {
+    '__global__': lambda g, a: ZERO,
     'print': b_print, 'write': b_write, 'cls': b_cls, 'putchar': b_putchar,
     'poke': b_poke, 'peek': b_peek, 'sys': b_sys,
     'border': b_border, 'background': b_background, 'textcolor': b_textcolor,
@@ -1779,7 +1844,7 @@ def compile_program(src, fname, opts):
     global INT16
     INT16 = opts.int16
     toks = read_tokens(src, opts.lang, fname, opts)
-    funcs, decls, stmts = parse(toks)
+    funcs, decls, stmts = parse(toks, opts.lang)
     g = CodeGen(opts)
     g.register(funcs)
     check_recursion(g.funcs)
@@ -1992,7 +2057,7 @@ def main(argv=None):
               file=sys.stderr)
     try:
         with open(opts.output, 'w', encoding='ascii', newline='\n') as fh:
-            fh.write(text)
+            fh.write(text.lower())     # petcat -w2 reads capitals as shifted graphics characters
     except OSError as e:
         print(f"c64cc: fatal error: {e.strerror}: '{opts.output}'", file=sys.stderr)
         return 1

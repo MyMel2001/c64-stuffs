@@ -7,7 +7,7 @@ A Commodore 64 BASIC V2 game. Note that the LICENSE file in the root of this rep
 ## How to play
 
 ```
-PRESS THE NUMBER UNDER A FROG.
+PRESS THE NUMBER UNDER A FROG (0=10).
 > MOVES RIGHT ONLY, < LEFT ONLY.
 Q GIVES UP.
 ```

@@ -7,7 +7,7 @@ A Commodore 64 BASIC V2 game. Note that the LICENSE file in the root of this rep
 ## How to play
 
 ```
-WASD MOVES. SPACE PLACES. P PASSES.
+WASD MOVES. SPACE PLACES. NO MOVE=PASS.
 TRAP ENEMY DISCS IN A LINE. Q QUITS.
 A 6X6 BOARD.
 ```

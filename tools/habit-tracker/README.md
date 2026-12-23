@@ -6,7 +6,7 @@ A Commodore 64 BASIC V2 tool.
 
 ## How to use
 
-Press a number to change that value, then RETURN. An empty entry keeps the old value.
+Press a number to change that value, then RETURN. An empty entry keeps the old value. A single space clears a text entry.
 
 | Key | Value |
 |---|---|

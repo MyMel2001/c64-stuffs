@@ -8,9 +8,10 @@ A Commodore 64 BASIC V2 game. Note that the LICENSE file in the root of this rep
 
 ```
 THREE PLANETS ORBIT WITH 8 POSITIONS.
-GET ALL THREE TO POSITION 0. PRESS: 1
-= INNER +1, MIDDLE +2 2 = MIDDLE +1,
-OUTER +3 3 = OUTER +1, INNER +5
+GET ALL THREE TO POSITION 0. PRESS:
+1 = INNER +1, MIDDLE +2
+2 = MIDDLE +1, OUTER +3
+3 = OUTER +1, INNER +5
 ```
 
 ## Levels and passwords

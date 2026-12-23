@@ -7,7 +7,7 @@ A GCC-style translator that compiles a subset of **C, C++, JavaScript, and Pytho
 - GCC-like command line
 - Adds C64-specific built-ins: screen, colour, POKE/PEEK/SYS, SID sound, joystick/keyboard input, and tape/floppy save and load
 
-> **Status:** The translator has been tested on the included examples, and its BASIC output has been checked automatically (line lengths, jump targets, parentheses). It has **not** yet been run on a real C64 or in VICE, so expect some bugs when you first run a generated program on hardware or in an emulator.
+> **Status:** The translator has been tested on the included examples, and its BASIC output has been checked automatically (line lengths, jump targets, parentheses). The examples also run in a C64 emulator with the original ROMs. It has **not** been run on a real C64.
 
 ---
 
@@ -39,7 +39,7 @@ No packages need to be installed.
 ## Quick start
 
 ```bash
-python3 c64cc.py -o demo.bas examples/demo.c
+python3 c64cc.py -o demo.bas demos/demo.c
 petcat -w2 -o demo.prg -- demo.bas        # convert to a C64 program file (VICE)
 ```
 
@@ -72,7 +72,7 @@ c64cc [options] file
 
 Recognised file extensions: `.c` (C), `.cc`, `.cpp`, `.cxx`, `.c++` (C++), `.js`, `.mjs`, `.cjs` (JavaScript), and `.py` (Python).
 
-Output is a plain-text BASIC listing with line numbers in steps of 10, using only ASCII. Convert it to a `.prg` with `petcat -w2`.
+Output is a plain-text BASIC listing with line numbers in steps of 10, using only ASCII. It is written in lower case, which is what `petcat -w2` expects, and shows as capitals on the C64. Convert it to a `.prg` with `petcat -w2`.
 
 ---
 
@@ -127,6 +127,8 @@ Supported:
 - `for NAME in range(n):` and `for NAME in range(start, stop):`
 - `print(...)`, `and`, `or`, `not`, `True`, `False`, `None`
 - `//` (truncating integer division) and `/` (float division)
+- `global NAME`; other names assigned inside a function are local to it
+- Chained comparisons such as `0 < x < 10`
 - All numbers are floating point
 
 Not supported: lists, dictionaries, strings other than in `print()`, classes, `import`, and `range()` with a step argument.
@@ -162,7 +164,7 @@ These functions are available in every language. Arguments are written the same 
 | Function | Does |
 |---|---|
 | `getkey()` | Returns the code of the key pressed, or 0 if none (non-blocking) |
-| `wait(frames)` | Pauses for `frames` jiffies (60 per second on NTSC, 50 on PAL) |
+| `wait(frames)` | Pauses for `frames` jiffies (60 per second, on PAL machines too) |
 | `rnd(n)` | Returns a random integer from 0 to `n-1` |
 | `seed()` | Re-seeds the random number generator from the clock |
 
@@ -227,7 +229,7 @@ With the default `-O1`:
 - **Constant folding:** `2 * 3 + 1` is computed at compile time.
 - **FOR/NEXT loops:** a C loop of the form `for (i = a; i < b; i++)` (or `<=`, `>`, `>=`, and `+=`/`-=` with a constant step) becomes a BASIC `FOR`/`NEXT`, provided the body does not change `i` or the limit, and does not use `break`, `continue`, or `return`. The counter's final value is copied back, so the loop variable behaves as it does in C.
 - **Inline IF:** `if (c) x = 1;` becomes `IF c THEN X=1` on one line when it fits.
-- **Short-circuit operators:** `&&` and `||` become BASIC `AND`/`OR` unless the right-hand side needs statements of its own.
+- **Short-circuit operators:** `&&` and `||` become BASIC `AND`/`OR` unless the right-hand side needs statements of its own or could stop the program (an array index or a division), in which case it is skipped as in C.
 
 Use `-O0` to turn these off when debugging.
 
@@ -259,7 +261,7 @@ Use `-O0` to turn these off when debugging.
 
 ## Examples
 
-The `examples/` folder contains:
+The `demos/` folder contains:
 
 | File | Shows |
 |---|---|
@@ -273,7 +275,7 @@ The `examples/` folder contains:
 Translate any of them with:
 
 ```bash
-python3 c64cc.py -o life.bas examples/life.c
+python3 c64cc.py -o life.bas demos/life.c
 petcat -w2 -o life.prg -- life.bas
 ```
 
@@ -290,7 +292,7 @@ Source layout:
 
 ```
 c64cc.py          the whole translator (single file)
-examples/         sample programs
+demos/         sample programs
 ```
 
 ---

@@ -7,7 +7,7 @@ A Commodore 64 BASIC V2 game. Note that the LICENSE file in the root of this rep
 ## How to play
 
 ```
-KEYS 1-7 DROP A DISC IN A COLUMN.
+KEYS 1-7 DROP A DISC. Q QUITS.
 LINE UP FOUR IN ANY DIRECTION.
 ```
 
