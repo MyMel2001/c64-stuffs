@@ -51,7 +51,34 @@ pg4
  .byt "  'PLEASE DON'T STAND SO CLOSE.'",13,13
  .byt "VEX WALKS OUT INTO THE DARK.",13
  .byt "THE END.   (UNTIL NEXT TIME.)",0
-pg_lo .byt <pg0,<pg1,<pg2,<pg3,<pg4
-pg_hi .byt >pg0,>pg1,>pg2,>pg3,>pg4
+pg5
+ .byt "THE RELAY TOWER FALLS SILENT.",13
+ .byt "ITS LAST MESSAGE REPEATS ON EVERY",13
+ .byt "SCREEN: 'DOWN. EVERYONE GOES DOWN.'",13,13
+ .byt "THE OUTPOST IS YOURS, FOR WHATEVER",13
+ .byt "THAT IS WORTH. THE LIFTS RUN",13
+ .byt "DEEPER THAN ANY MAP ON FILE.",13,13
+ .byt "VEX TAKES THE LIFT.",0
+pg6
+ .byt "THE FURNACE WORKS ARE COLD NOW.",13
+ .byt "BELOW THEM THE ROCK IS NOT DUG",13
+ .byt "BUT CARVED, WITH PATIENCE AND A",13
+ .byt "STRAIGHT EDGE.",13,13
+ .byt "SOMEONE HAS BEEN EXPECTING YOU.",13
+ .byt "THE DOORS OPEN BEFORE YOU REACH",13
+ .byt "THEM. THAT IS NOT KINDNESS.",0
+pg7
+ .byt "THE ARENA'S SAND IS STILL WARM.",13
+ .byt "IT WAS BUILT FOR WATCHING.",13
+ .byt "SOMETHING STILL IS.",13,13
+ .byt "ABOVE THE GALLERY, A CATHEDRAL OF",13
+ .byt "SERVERS HUMS ONE LONG NOTE.",13,13
+ .byt "IT IS THE ICON'S VOICE, AND IT",13
+ .byt "KNOWS YOUR NAME, SERGEANT VEX.",0
+pg_lo .byt <pg0,<pg1,<pg2,<pg3,<pg4,<pg5,<pg6,<pg7
+pg_hi .byt >pg0,>pg1,>pg2,>pg3,>pg4,>pg5,>pg6,>pg7
 ; page shown after finishing level N (0-based), 0 = none, else page+1
-pg_after .byt 0,0,2,0,0,3,0,4,5
+;        1 2 cargo refinery barracks command relay specimen tunnels boneyard core kennels archive
+pg_after .byt 0,0,0,0,0,2,6,0,0,0,3,0,0
+;        furnace descent mirror crypt arena cathedral gatehouse icon
+ .byt 7,0,0,0,8,0,4,5

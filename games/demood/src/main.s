@@ -1001,8 +1001,16 @@ thd
  sta mp+1
 rlp
  jsr getb
+ cmp #$80
+ bcs rls                   ; $80|value = one cell
  sta t0
  jsr getb
+ jmp rlr
+rls
+ and #$7f
+ ldx #1
+ stx t0
+rlr
  ldy #0
 rlp2
  sta (mp),y

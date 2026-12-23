@@ -41,6 +41,9 @@ codeend
  *=$4c00
  .bin 0,0,"gen/sprites.bin"
 spriteend
+#include "levels_a.s"
+levels_a_end
+ .assert levels_a_end <= $8000, "level data segment a overflows"
  .dsb $8000-*, 0
  *=$8000
 #include "tables.s"
@@ -48,8 +51,10 @@ spriteend
 #include "draw.s"
 #include "blk.s"
 #include "dup.s"
+#include "levels_b.s"
 #include "levels.s"
 dataend
+ .assert dataend <= $b000, "main data block overflows into the second code block"
  .dsb $b000-*, 0
  *=$b000
 #include "text.s"
@@ -57,4 +62,7 @@ dataend
 #include "screens.s"
 #include "story.s"
 code2end
+#include "levels_c.s"
+levels_c_end
+ .assert levels_c_end <= $d000, "level data segment c overflows into the I/O area"
  .assert code2end < $e000, "second code block overflows into the map"

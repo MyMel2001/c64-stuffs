@@ -145,7 +145,8 @@ def main():
     write("types.s", spec.types_asm())
     write("gtables.s", gen_game.build())
     gen_sprites.main()
-    write("levels.s", levels.compile_all(leveldata.LEVELS))
+    for name, text in levels.compile_all(leveldata.LEVELS).items():
+        write(name, text)
 
 
 if __name__ == "__main__":

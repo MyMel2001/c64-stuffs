@@ -491,4 +491,39 @@ def level9():
     return dict(name="THE ICON'S CHAMBER", ceil=0, floor=2, dark=2, par=300, map=b.rows(), trig="ICON")
 
 
-LEVELS = [level1(), level2(), level3(), level4(), level5(), level6(), level7(), level8(), level9()]
+# ---- generated levels (see lvgen.py): seed, grid size, locks and power set the shape ----------------------
+def _gen():
+    import lvgen
+    return {
+        "cargo": lvgen.make("CARGO BAYS", 31, w=7, density=0.85, locks=1, secrets=1, power=2, styles="29",
+                            floor=12, dark=11, weapons="$", par=200),
+        "barracks": lvgen.make("BARRACKS", 32, w=9, density=0.9, locks=1, secrets=2, power=3, styles="13",
+                               floor=11, dark=12, big=True, weapons="%", par=230),
+        "relay": lvgen.make("RELAY TOWER", 33, w=7, density=0.8, locks=2, secrets=1, power=4, styles="47",
+                            floor=6, dark=14, boss="Wg", par=280),
+        "tunnels": lvgen.make("FLOODED TUNNELS", 34, w=5, density=0.7, locks=2, secrets=2, power=4, styles="68",
+                              floor=14, dark=6, shapes=("rect", "rect", "chamfer"), minrooms=14, par=260),
+        "boneyard": lvgen.make("THE BONEYARD", 35, w=7, density=0.8, locks=2, secrets=2, power=5, styles="a2",
+                               floor=8, dark=9, shapes=("cross", "chamfer", "rect"), par=290),
+        "kennels": lvgen.make("THE KENNELS", 36, w=9, density=0.95, locks=2, secrets=2, power=6, styles="5a",
+                              floor=2, dark=10, shapes=("pillars", "rect"), big=True, weapons="&", par=320),
+        "furnace": lvgen.make("FURNACE WORKS", 37, w=7, density=0.85, locks=3, secrets=2, power=6, styles="37",
+                              floor=8, dark=2, boss="WWg", par=360),
+        "descent": lvgen.make("THE DESCENT", 38, w=7, density=0.85, locks=2, secrets=2, power=7, styles="4d",
+                              floor=11, dark=11, shapes=("cross", "pillars", "chamfer"), par=340),
+        "mirror": lvgen.make("MIRROR HALLS", 39, w=7, density=0.85, locks=1, secrets=2, power=7, styles="f7",
+                             floor=12, dark=11, mirror=True, weapons="~", par=330),
+        "crypt": lvgen.make("CRYPT OF WIRE", 40, w=5, density=0.75, locks=3, secrets=2, power=8, styles="n5",
+                            floor=4, dark=6, shapes=("rect", "chamfer"), minrooms=16, par=380),
+        "arena": lvgen.make("THE ARENA", 41, w=15, density=1.0, locks=1, secrets=2, power=8, styles="6f",
+                            floor=2, dark=10, shapes=("pillars",), big=True, boss="WWW", barrels=4, par=420),
+        "cathedral": lvgen.make("SERVER CATHEDRAL", 42, w=9, density=1.0, locks=2, secrets=3, power=9,
+                                styles="d5", floor=5, dark=13, shapes=("cross", "pillars"), big=True,
+                                boss="WW", extra="Z", par=440),
+    }
+
+
+_G = _gen()
+LEVELS = [level1(), level2(), _G["cargo"], level3(), _G["barracks"], level4(), _G["relay"],
+          level5(), _G["tunnels"], _G["boneyard"], level6(), _G["kennels"], level7(), _G["furnace"],
+          _G["descent"], _G["mirror"], _G["crypt"], _G["arena"], _G["cathedral"], level8(), level9()]

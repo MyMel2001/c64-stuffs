@@ -47,7 +47,7 @@ The games follow Bushnell's law: simple to learn, hard to master. The 253 smalle
 
 [Candy Chase](games/candy-chase/README.md) is a race against an alien for peanut butter candy, for one or two players.
 
-[DEMOOD](games/demood/README.md) is a first-person shooter in the spirit of DOOM, in machine code with a raycasting engine made for the C64: nine levels, five difficulties and an Icon of Sin. Half tech demo, half serious game.
+[DEMOOD](games/demood/README.md) is a first-person shooter in the spirit of DOOM, in machine code with a raycasting engine made for the C64: twenty-one levels, five difficulties and an Icon of Sin. Half tech demo, half serious game.
 
 The four originals are larger:
 
