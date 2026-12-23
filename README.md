@@ -1,6 +1,6 @@
 # c64-stuffs
 
-Games, tools and applications for the Commodore 64, written in Commodore 64 BASIC V2.
+Games, tools and applications for the Commodore 64, written in Commodore 64 BASIC V2 (DEMOOD is machine code).
 
 | Folder | What is in it |
 |---|---|
@@ -46,6 +46,8 @@ On a real C64 (or an SD drive or Ultimate), mount the `.d64` or copy the `.prg`,
 The games follow Bushnell's law: simple to learn, hard to master. The 253 smaller games are built on 85 mechanics, and [GAMES.md](games/GAMES.md) groups them that way. The 200 single-mechanic games each have a rule of their own. They have 20 levels, and a password that brings you back to your level and score.
 
 [Candy Chase](games/candy-chase/README.md) is a race against an alien for peanut butter candy, for one or two players.
+
+[DEMOOD](games/demood/README.md) is a first-person shooter in the spirit of DOOM, in machine code with a raycasting engine made for the C64: nine levels, five difficulties and an Icon of Sin. Half tech demo, half serious game.
 
 The four originals are larger:
 
@@ -101,4 +103,4 @@ The programs were tested in VICE 3.10. They have not been run on real hardware, 
 
 ## AI disclosure
 
-The 253 smaller games, the 200 single-mechanic games, Candy Chase, the 142 tools, the five applications, the twenty demos, the Still Alive port and their build scripts were written with Claude.
+The 253 smaller games, the 200 single-mechanic games, Candy Chase, the 142 tools, the five applications, the twenty demos, the Still Alive port, DEMOOD and their build scripts were written with Claude.

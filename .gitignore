@@ -11,3 +11,7 @@ clean.bas
 # Still Alive: the user supplies the QBASIC source; its build output stays local
 demos/still-alive/STILLALIVE.BAS
 demos/still-alive/build/
+
+# DEMOOD generated tables, sprites and levels
+games/demood/gen/
+__pycache__/

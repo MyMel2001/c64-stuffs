@@ -1,0 +1,211 @@
+; ===========================================================================
+; DEMOOD - definitions: memory map, zero page, hardware
+; ===========================================================================
+
+; ---- memory map ----------------------------------------------------------
+; $0801 BASIC stub, code from $0810
+; $4000 charset (2K)   $4800 screen   $4C00.. sprite blocks (VIC bank 1)
+; $8000.. tables, level data, text
+; $E000 map (1K)  $E400 staging screen  $E800 staging colour  $EB00.. game state
+CHARSET  = $4000
+SCREEN   = $4800
+SPRPTR   = SCREEN+$3f8
+MAP      = $E000
+ZHH      = $EB00          ; 40 bytes: wall half-height per column
+DOPEN    = $EB40          ; 32 door open amounts
+DKIND    = $EB60          ; 32 door kinds (wall kind used to draw the door)
+DSTATE   = $EB80          ; 0 closed 1 opening 2 open 3 closing 4 stays open
+DTIMER   = $EBA0
+DTYPE    = $EBC0
+DXP      = $EBE0
+DYP      = $EC00
+SPRSH    = $EC20          ; sprite shadow registers (see spr.s)
+NENT     = 48
+ENTB     = $ED00
+ET       = ENTB             ; type
+EXL      = ENTB+NENT*1
+EXH      = ENTB+NENT*2
+EYL      = ENTB+NENT*3
+EYH      = ENTB+NENT*4
+EHP      = ENTB+NENT*5
+EST      = ENTB+NENT*6      ; state
+ETM      = ENTB+NENT*7      ; timer
+EVX      = ENTB+NENT*8
+EVY      = ENTB+NENT*9
+EFR      = ENTB+NENT*10     ; sprite frame
+EAU      = ENTB+NENT*11     ; aux (owner / flags)
+EFL      = ENTB+NENT*12     ; forward distance (16 bit, camera space)
+EFH      = ENTB+NENT*13
+ERL      = ENTB+NENT*14     ; right offset (16 bit signed)
+ERH      = ENTB+NENT*15
+ENTEND   = ENTB+NENT*16
+
+; ---- hardware --------------------------------------------------------------
+VIC      = $D000
+SPR0X    = $D000
+SPRMSB   = $D010
+VCTL1    = $D011
+RASTER   = $D012
+SPREN    = $D015
+VCTL2    = $D016
+SPRYEX   = $D017
+VMEM     = $D018
+VIRQ     = $D019
+VIRQEN   = $D01A
+SPRPRI   = $D01B
+SPRMC    = $D01C
+SPRXEX   = $D01D
+BORDER   = $D020
+BGCOL0   = $D021
+BGCOL1   = $D022
+BGCOL2   = $D023
+SPRMC0   = $D025
+SPRMC1   = $D026
+SPRCOL0  = $D027
+SID      = $D400
+COLRAM   = $D800
+CIA1PA   = $DC00
+CIA1PB   = $DC01
+CIA1ICR  = $DC0D
+CIA2PA   = $DD00
+CIA2ICR  = $DD0D
+
+; ---- input bits ---------------------------------------------------------------
+KB_FWD   = 1
+KB_BACK  = 2
+KB_TL    = 4
+KB_TR    = 8
+KB_SL    = 16
+KB_SR    = 32
+KB_FIRE  = 64
+KB_USE   = 128
+
+; ---- zero page ---------------------------------------------------------------
+t0   = $02
+t1   = $03
+t2   = $04
+t3   = $05
+t4   = $06
+t5   = $07
+t6   = $08
+t7   = $09
+ml   = $0A                ; mul8 result
+mh   = $0B
+ma   = $0C
+mb   = $0D
+mp   = $0E                ; map pointer (2 bytes)
+; camera
+pxl  = $10
+pxh  = $11
+pyl  = $12
+pyh  = $13
+angl = $14
+angh = $15
+; ray state
+sdxl = $16
+sdxh = $17
+sdyl = $18
+sdyh = $19
+dxl  = $1A
+dxh  = $1B
+dyl  = $1C
+dyh  = $1D
+tl   = $22
+th   = $23
+col  = $24
+side = $25
+cell = $26
+ral  = $27
+rah  = $28
+ixx  = $29
+iyy  = $2A
+hh   = $2B
+hu   = $2C
+ctop = $2D
+cwal = $2E
+cbot = $2F
+ccol = $30
+dv   = $31                ; draw vector (2 bytes)
+mp0  = $33                ; player cell pointer (2 bytes)
+f0   = $35                ; 16 bit factor for fmul
+f1   = $36
+fa   = $37
+rl   = $38                ; fmul result
+rh   = $39
+shl  = $3A                ; shade level
+rv   = $3B                ; DDA loop vector (2 bytes)
+mx   = $3D                ; map x index saved across calls
+
+; game variables in zero page
+frames = $40              ; IRQ frame counter
+lastfr = $41
+dtf    = $42              ; frames since the last render
+tacc   = $43              ; logic tic accumulator (frames)
+seed   = $44
+keys   = $45              ; action bits this frame
+kold   = $46
+kedge  = $47
+wsel   = $48              ; selected weapon 0..5
+cp     = $49              ; map cell pointer (2)
+sxl    = $4B              ; smul operand (16 bit signed)
+sxh    = $4C
+sc     = $4D
+sg     = $4E
+mvxl   = $50              ; movement vector
+mvxh   = $51
+mvyl   = $52
+mvyh   = $53
+camsin = $54
+camcos = $55
+sp     = $56              ; pointer into sintab (2)
+ex     = $58              ; scratch position of the entity being handled (16 bit each)
+exh    = $59
+ey     = $5A
+eyh    = $5B
+dxe    = $5C              ; delta to the player (signed 16)
+dxeh   = $5D
+dye    = $5E
+dyeh   = $5F
+ent    = $60              ; current entity index
+tp     = $61              ; scratch pointer / values
+tq     = $62
+lp     = $63              ; level data pointer (2)
+skill  = $65              ; 1..5
+ticfr  = $66              ; frames per logic tic (4 PAL, 5 NTSC)
+movspd = $67
+rotspd = $68
+palflag = $69
+nsel   = $6A              ; number of selected sprites
+wcool  = $6B              ; weapon cooldown (frames)
+wflash = $6C              ; weapon firing animation (frames)
+hurt   = $6D              ; pain flash (frames)
+hudd   = $6E              ; hud needs redraw
+msgt   = $6F              ; message timer (tics)
+msgp   = $70              ; message pointer (2)
+tmpa   = $72
+tmpb   = $73
+tmpc   = $74
+tmpd   = $75
+lvl    = $76              ; current level index
+exitf  = $77              ; level finished flag (1 exit, 2 dead)
+nmon   = $78
+rpl    = $79
+rph    = $7A
+sk0    = $7B
+sk1    = $7C
+sk2    = $7D
+sk3    = $7E
+sk4    = $7F
+ndoors = $80
+nflash = $81
+bossd  = $82              ; trigger target type
+trigt  = $83
+gtime  = $84              ; level time (tics, 16 bit)
+gtimeh = $85
+claw   = $86              ; Claude's pinch timer (16 bit)
+clawh  = $87
+sndp   = $88
+testmode = $89            ; 0 = real input, else scripted input (tests / demo)
+tsp    = $8A              ; script position (16 bit)
+tsph   = $8B
+bigmsg = $8C

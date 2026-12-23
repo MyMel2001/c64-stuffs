@@ -15,6 +15,17 @@ failed=""
 for dir in "$@"; do
   dir=${dir%/}
   [ "$dir" = build ] && continue
+  # games with their own build script (machine code ones)
+  if [ -f "$dir/build.sh" ]; then
+    if command -v xa >/dev/null && command -v python3 >/dev/null; then
+      if sh "$dir/build.sh" >/dev/null; then ok=$((ok+1)); else failed="$failed $dir"; fi
+    elif [ "$named" = 0 ]; then
+      echo "skipping $dir (needs xa and python3)" >&2
+    else
+      failed="$failed $dir(needs-xa)"
+    fi
+    continue
+  fi
   found=0
   for src in "$dir"/*.bas; do
     [ -f "$src" ] || continue

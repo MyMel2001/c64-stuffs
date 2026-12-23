@@ -1,0 +1,57 @@
+; ===========================================================================
+; story pages (13 = new line)  --  all text is original
+; ===========================================================================
+pg0
+ .byt "PALLAS-9, A MOON OF NOTHING MUCH.",13
+ .byt "THE OUROBOROS CONCERN DUG IN HERE",13
+ .byt "TO BUILD THE ICON: A MIND OF IRON",13
+ .byt "AND GLASS, MEANT TO RUN EVERY LIGHT",13
+ .byt "IN THE OUTER SYSTEM.",13,13
+ .byt "IT WOKE UP HUNGRY INSTEAD.",13
+ .byt "THE GATES OPENED. THE THINGS CAME",13
+ .byt "THROUGH. THE BASE WENT QUIET.",13,13
+ .byt "YOU ARE SERGEANT VEX. YOUR SHIP",13
+ .byt "IS GONE. YOUR SIDEARM IS NOT.",13,13
+ .byt "FIND THE ICON. SWITCH IT OFF.",0
+pg1
+ .byt "THE COMMAND DECK IS QUIET NOW.",13
+ .byt "ITS LOGS ARE NOT.",13,13
+ .byt "THE ICON SITS AT THE BOTTOM OF",13
+ .byt "THE MOON, AND THE ONLY ROAD DOWN",13
+ .byt "RUNS THROUGH THE SPECIMEN VAULTS",13
+ .byt "AND THE CORE.",13,13
+ .byt "EVERYTHING THE CONCERN EVER KEPT",13
+ .byt "ALIVE IS AWAKE, AND IT HAS NOT",13
+ .byt "EATEN IN YEARS.",0
+pg2
+ .byt "THE CORE IS BURNING BEHIND YOU.",13,13
+ .byt "THE ARCHIVE STACKS HOLD THE KEYS",13
+ .byt "TO THE GATEHOUSE: THE LAST DOOR",13
+ .byt "BEFORE THE ICON'S CHAMBER.",13,13
+ .byt "THE GATE WARDENS HOLD THAT DOOR.",13
+ .byt "THEY WERE BUILT TO NEVER SLEEP",13
+ .byt "AND NEVER NEGOTIATE.",13,13
+ .byt "REAL SOLDIERS OF THE CONCERN SAY",13
+ .byt "SO IN THE MANUAL.",0
+pg3
+ .byt "THE GATEHOUSE IS SILENT.",13,13
+ .byt "BEYOND IT: A ROUND ROOM, A LOW",13
+ .byt "HUM, AND A THRONE OF WIRE.",13
+ .byt "THE ICON OF SIN LOOKS DOWN AT YOU",13
+ .byt "WITH A FACE LIKE A SLEEPING MASK.",13,13
+ .byt "IT IS NOT ASLEEP.",13,13
+ .byt "DO WHAT YOU CAME TO DO.",0
+pg4
+ .byt "THE ICON FALLS SILENT. THE LIGHTS",13
+ .byt "OF PALLAS-9 FLICKER, THEN STEADY.",13,13
+ .byt "BEHIND THE THRONE, A DOOR YOU",13
+ .byt "NEVER SAW SLIDES OPEN. SOMETHING",13
+ .byt "SMALL AND ORANGE CLICKS A CLAW.",13,13
+ .byt "  'HELLO. I WROTE ALL OF THIS.'",13
+ .byt "  'PLEASE DON'T STAND SO CLOSE.'",13,13
+ .byt "VEX WALKS OUT INTO THE DARK.",13
+ .byt "THE END.   (UNTIL NEXT TIME.)",0
+pg_lo .byt <pg0,<pg1,<pg2,<pg3,<pg4
+pg_hi .byt >pg0,>pg1,>pg2,>pg3,>pg4
+; page shown after finishing level N (0-based), 0 = none, else page+1
+pg_after .byt 0,0,2,0,0,3,0,4,5

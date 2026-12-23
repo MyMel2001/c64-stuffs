@@ -1,6 +1,6 @@
 # Game index
 
-200 single-mechanic games, 253 smaller ones, Grab the Auto 6.4, Candy Chase and the 4 originals.
+200 single-mechanic games, 253 smaller ones, Grab the Auto 6.4, DEMOOD, Candy Chase and the 4 originals.
 
 Run `./build.sh` to build every game into `build/<folder>/` (a `.prg` and a `.d64` each), or `./build.sh <folder> ...` for just some. It needs VICE's `petcat` and `c1541`.
 
@@ -12,6 +12,10 @@ The new games are built on 85 different game mechanics. Each of rows 1 to 85 bel
 - [ASCII Intruders](ascii-intruders/README.md)
 - [Goat Simulator 64](goat-simulator-64/README.md)
 - [Poodletooth's Funny Farms](poodletooths-funny-farms/README.md)
+
+## DEMOOD
+
+[DEMOOD](demood/README.md) is a DOOM-like first-person shooter in machine code: nine levels, five difficulties, a raycasting engine made for the C64's character mode, and a Claude hiding behind the final boss. It builds with `xa` and Python rather than `petcat`, and `./build.sh` skips it when those are missing.
 
 ## Candy Chase
 
