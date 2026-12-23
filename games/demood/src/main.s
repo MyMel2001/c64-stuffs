@@ -8,6 +8,14 @@ start
  cld
  ldx #$ff
  txs
+ ; BASIC leaves junk in zero page: clear every game variable ($02-$C7) before using any
+ lda #0
+ ldx #$c6
+zc
+ sta $02,x
+ dex
+ bpl zc
+ ldx #$ff
  lda #$7f
  sta CIA1ICR
  sta CIA2ICR
@@ -1222,6 +1230,13 @@ no
 ; ---- main entry (development version) ------------------------------------------------
 main
  .(
+ lda #0                ; zero page is not clean after BASIC: real input unless a test says otherwise
+ sta testmode
+ sta kold
+ sta kedge
+ sta keys
+ sta ksel
+ sta kmisc
  lda testflag
  beq prod
  cmp #2
