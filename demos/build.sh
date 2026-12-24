@@ -3,6 +3,7 @@
 # Then writes a playable web page for each into build/<folder>/index.html, and build/index.html
 # Usage: ./build.sh              build everything
 #        ./build.sh matrix-rain  build only the named folders
+# The machine code demos need xa (the xa65 assembler); the song and picture data are already in each folder.
 # Still Alive is built too when still-alive/STILLALIVE.BAS (your QBASIC source) exists.
 set -e
 CDPATH= cd -- "$(dirname "$0")"
@@ -26,6 +27,28 @@ for dir in "$@"; do
       failed="$failed still-alive(no-source)"
     else
       echo "skipping still-alive: no still-alive/STILLALIVE.BAS (see still-alive/README.md)"
+    fi
+    continue
+  fi
+  # machine code demos: <folder>/<folder>.s, built with xa and the shared engine in ../engine/asm
+  if [ -f "$dir/$dir.s" ]; then
+    if command -v xa >/dev/null; then
+      out="build/$dir"
+      short=$(printf '%.16s' "$dir")
+      short=${short%-}
+      mkdir -p "$out"
+      rm -f "$out/$dir.d64"
+      if (cd "$dir" && xa -XCA65 -I ../../engine/asm -o "../$out/$dir.prg" "$dir.s") &&
+         c1541 -format "$short,01" d64 "$out/$dir.d64" >/dev/null &&
+         c1541 -attach "$out/$dir.d64" -write "$out/$dir.prg" "$short" >/dev/null; then
+        ok=$((ok+1))
+      else
+        failed="$failed $dir"
+      fi
+    elif [ "$named" = 0 ]; then
+      echo "skipping $dir (needs xa)" >&2
+    else
+      failed="$failed $dir(needs-xa)"
     fi
     continue
   fi

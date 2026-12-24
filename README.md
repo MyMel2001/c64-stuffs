@@ -1,12 +1,13 @@
 # c64-stuffs
 
-Games, tools and applications for the Commodore 64, written in Commodore 64 BASIC V2 (DEMOOD is machine code).
+Games, tools, applications and demos for the Commodore 64, written in Commodore 64 BASIC V2, plus machine code (DEMOOD, 150 arcade and puzzle games and 190 demos built with `xa`).
 
 | Folder | What is in it |
 |---|---|
-| [games/](games/GAMES.md) | 458 games: 4 originals, 253 smaller ones, 200 single-mechanic ones and Candy Chase |
-| [tools/](tools/TOOLS.md) | 142 tools, 5 applications, `comix64` and a telnet BBS |
-| [demos/](demos/README.md) | 21 cool demos |
+| [games/](games/GAMES.md) | 608 games: 150 machine code arcade and puzzle games, 4 originals, 253 smaller ones, 200 single-mechanic ones and Candy Chase |
+| [tools/](tools/TOOLS.md) | 267 tools, 5 applications, `comix64` and a telnet BBS |
+| [demos/](demos/README.md) | 211 demos: 21 in BASIC and 190 in machine code |
+| [engine/](engine/README.md) | The shared 6502 engines and Python generators behind the machine code games and demos |
 | [web/](web/README.md) | The emulator and page builder that the build scripts use |
 
 
@@ -58,6 +59,8 @@ On a real C64 (or an SD drive or Ultimate), mount the `.d64` or copy the `.prg`,
 
 The games follow Bushnell's law: simple to learn, hard to master. The 253 smaller games are built on 85 mechanics, and [GAMES.md](games/GAMES.md) groups them that way. The 200 single-mechanic games each have a rule of their own. They have 20 levels, and a password that brings you back to your level and score.
 
+The 150 machine code games ([listed by genre in GAMES.md](games/GAMES.md)) are snake, falling blocks, breakout, invaders, maze chase, boulder dig, lights out, sokoban, lane crossing, pong and squash, vertical shooters, number merge and road racers. They share the game shell and 13 genre engines in [engine/](engine/README.md) and differ in rules, levels, graphics and music. They need `xa` to build; each has a title screen, music, sound effects and lives, and plays with a joystick in port 2 or the keyboard.
+
 [Candy Chase](games/candy-chase/README.md) is a race against an alien for peanut butter candy, for one or two players.
 
 [DEMOOD](games/demood/README.md) is a first-person shooter in the spirit of DOOM, in machine code with a raycasting engine made for the C64: twenty-one levels, five difficulties and an Icon of Sin. Half tech demo, half serious game.
@@ -73,11 +76,11 @@ All four save your progress as a password. High scores, where a game has them, a
 
 ## Tools
 
-The 142 tools cover maths, unit conversion, money, health, electronics, home and DIY, dates and time, text and codes, lists, tabletop games, music and C64 utilities. They need no disk for saving: `S` shows a password holding your values and `L` loads it. [TOOLS.md](tools/TOOLS.md) lists them all.
+The 267 tools cover maths, unit conversion, money, health, electronics, home and DIY, dates and time, text and codes, lists, tabletop games, music and C64 utilities. They need no disk for saving: `S` shows a password holding your values and `L` loads it. [TOOLS.md](tools/TOOLS.md) lists them all.
 
 ## Demos
 
-[Twenty original demos](demos/README.md) written in BASIC (plasma by palette cycling, sprites, a self-playing SID band, fractals and more), and a [C64 port of Hudson Green's QBASIC "Still Alive" demo](demos/still-alive/README.md). The port is built from your own copy of the QBASIC source, because the song is not stored in this repository. `demos/build.sh` builds the twenty.
+[Twenty original demos](demos/README.md) written in BASIC (plasma by palette cycling, sprites, a self-playing SID band, fractals and more), and a [C64 port of Hudson Green's QBASIC "Still Alive" demo](demos/still-alive/README.md). The port is built from your own copy of the QBASIC source, because the song is not stored in this repository. `demos/build.sh` builds the twenty. There are also 190 machine code demos (pictures, raster bars, fire and table-driven effects) built with `xa`.
 
 ## Applications
 
@@ -116,4 +119,4 @@ The programs were tested in VICE 3.10. They have not been run on real hardware, 
 
 ## AI disclosure
 
-The 253 smaller games, the 200 single-mechanic games, Candy Chase, the 142 tools, the five applications, the twenty demos, the Still Alive port, DEMOOD and their build scripts were written with Claude.
+The 150 machine code games, the 253 smaller games, the 200 single-mechanic games, Candy Chase, the 267 tools, the five applications, the 210 demos, the Still Alive port, DEMOOD, the shared engine and their build scripts were written with Claude.
