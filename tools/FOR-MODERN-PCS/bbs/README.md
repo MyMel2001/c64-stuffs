@@ -113,6 +113,8 @@ Settings live in `config.env`. The server reads it for every new connection, so 
 | `FILES_ENABLED` | `1` | Set to `0` to turn off file sharing completely |
 | `UPLOADS_DIR` | `uploads` | Upload folder, relative to the BBS folder or an absolute path |
 | `MAX_UPLOAD_KB` | `512` | Largest file a user may share, in kilobytes |
+| `BOT_WEB_SEARCH` | `0` | Set to `1` to let the bot search the web before it answers |
+| `BOT_SEARCH_URL` | `https://html.duckduckgo.com/html/` | Search page the bot queries |
 | `COMIX_ENABLED` | `1` | Set to `0` to turn off the comix64 shell |
 | `COMIX_MAX_FILE_KB` | `1024` | Largest file in a user's comix64 home, in kilobytes (1024 is 1 MB) |
 
@@ -238,6 +240,8 @@ To use it:
 
 1. Install Ollama and pull the model named in `BOT_MODEL`.
 2. Make sure Ollama is running at `OLLAMA_URL`.
+
+**Web search (off by default):** set `BOT_WEB_SEARCH=1` in `config.env` and the bot looks the question up on DuckDuckGo first, then answers using the top three results. Only the text of the post that mentions the bot (minus the bot's name, cut to 120 characters) is sent to the search site, so tell your users before turning it on. It needs `curl` only and takes effect for the next mention.
 
 If Ollama is unreachable, the bot posts a short "brain is offline" message instead of failing.
 

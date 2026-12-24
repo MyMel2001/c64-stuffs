@@ -114,10 +114,12 @@ load_config() {
   : "${IDLE_TIMEOUT:=900}" "${BASIC_MAX_STEPS:=2000000}" "${BASIC_MAX_OUTPUT:=200000}"
   : "${FILES_ENABLED:=1}" "${UPLOADS_DIR:=uploads}" "${MAX_UPLOAD_KB:=512}"
   : "${COMIX_ENABLED:=1}" "${COMIX_MAX_FILE_KB:=1024}"
+  : "${BOT_WEB_SEARCH:=0}" "${BOT_SEARCH_URL:=https://html.duckduckgo.com/html/}"
   : "${WEB_ENABLED:=1}" "${WEB_HOME:=https://wiby.me/}" "${WEB_TIMEOUT:=120}"
   FILES_ENABLED=$(on_off "$FILES_ENABLED")
   COMIX_ENABLED=$(on_off "$COMIX_ENABLED")
   WEB_ENABLED=$(on_off "$WEB_ENABLED")
+  BOT_WEB_SEARCH=$(on_off "$BOT_WEB_SEARCH")
   BOT_LC=$(lower "$BOT_USER")
   case "$UPLOADS_DIR" in
     /*) UPL=$UPLOADS_DIR ;;
@@ -146,6 +148,7 @@ UPLOADS_DIR="uploads"         # relative to the BBS folder, or an absolute path
 MAX_UPLOAD_KB=512             # largest file a user may share, in kilobytes
 COMIX_ENABLED=1               # 0 turns the comix64 shell off
 COMIX_MAX_FILE_KB=1024        # largest file in a user's comix64 home, in kilobytes (1024 = 1 MB)
+BOT_WEB_SEARCH=0              # 1 lets the bot search the web (DuckDuckGo) for the question it is asked
 EOF
 
   seed "$DIR/login-screen.txt" <<'EOF'
@@ -402,16 +405,38 @@ topics_menu() {
 }
 
 # ============================================================ the sysop bot
+# Top web results for a query as "title - snippet" lines (sysop option BOT_WEB_SEARCH).
+bot_search() {  # query
+  local q=$1 html
+  html=$(curl -s -m 15 -A 'Mozilla/5.0' --data-urlencode "q=$q" "$BOT_SEARCH_URL") || return 1
+  printf '%s' "$html" | tr '\n' ' ' | sed 's/<a [^>]*class="result__a"/\n&/g; s/<a [^>]*class="result__snippet"/\n&/g' \
+    | awk '
+      function clean(t) { gsub(/<[^>]*>/, "", t); gsub(/&amp;/, "\\&", t); gsub(/&quot;/, "\"", t); gsub(/&#x27;|&#39;/, "\047", t)
+                          gsub(/&lt;/, "<", t); gsub(/&gt;/, ">", t); gsub(/[ \t]+/, " ", t); sub(/^ /, "", t); return t }
+      /class="result__a"/ { sub(/^[^>]*>/, ""); t = clean($0); next }
+      /class="result__snippet"/ { sub(/^[^>]*>/, ""); if (t != "" && n < 3) { print "- " t ": " substr(clean($0), 1, 200); n++ } t = "" }'
+}
+
 bot_reply() {  # slug asker body     (runs in the background)
   local slug=$1 asker=$2 body=$3 f title ctx prompt payload resp reply
   f="$DIR/boards/$slug.txt"
   title=$(topic_title "$slug")
   ctx=$(tail -n 6 "$f" | awk -F'\t' '{ printf "%s: %s\n", $3, $4 }')
+  local web="" q
+  if [ "$BOT_WEB_SEARCH" = 1 ]; then
+    q=$(printf '%s' "$body" | sed "s/@$BOT_USER//Ig" | tr -s ' ' | cut -c1-120)
+    web=$(bot_search "$q")
+    log_event "BOT searched the web for $asker"
+  fi
+  [ -n "$web" ] && web="
+Web search results (use them if relevant, do not invent links):
+$web
+"
   prompt="You are $BOT_USER, the sysop's chat bot on the BBS '$BBS_NAME'. Answer in at most 60 words. Plain text only, no markdown, never use the @ sign.
 Topic: $title
 Recent posts:
 $ctx
-
+$web
 $asker wrote to you: $body
 
 Your reply:"
@@ -690,7 +715,10 @@ door_title() { head -n 3 "$1" | grep -i -m1 'rem' | sed 's/^[0-9 ]*[Rr][Ee][Mm] 
 
 # run_basic <file|""> <door|prompt>
 run_basic() {
-  awk -v MODE="$2" -v PROGFILE="$1" -v MAXSTEPS="$BASIC_MAX_STEPS" -v MAXOUT="$BASIC_MAX_OUTPUT" \
+  # The session ignores HUP and PIPE; the interpreter must not, or a door keeps
+  # running (into the void) after the caller has hung up.
+  perl -e '$SIG{PIPE} = $SIG{HUP} = "DEFAULT"; exec @ARGV' -- \
+    awk -v MODE="$2" -v PROGFILE="$1" -v MAXSTEPS="$BASIC_MAX_STEPS" -v MAXOUT="$BASIC_MAX_OUTPUT" \
       -f "$DIR/basic.awk" 2>>"$DIR/logs/basic.err"
   printf '\r\n'
 }
@@ -730,7 +758,7 @@ comix_shell() {
   rc=$?
   SAW_CR=0; PENDING=0
   log_event "SHELL $USER_NAME left (status $rc)"
-  [ "$rc" = 99 ] && { log_event "DROP $USER_NAME ${NCAT_REMOTE_ADDR:-?}"; exit 0; }   # idle
+  [ "$rc" = 99 ] || [ "$rc" = 98 ] && { log_event "DROP $USER_NAME ${NCAT_REMOTE_ADDR:-?} (status $rc)"; exit 0; }   # idle, or hung up
 }
 
 doors_menu() {
@@ -846,7 +874,7 @@ start_server() {
   [ "$FILES_ENABLED" = 1 ] && mkdir -p "$UPL"
   [ -f "$DIR/xfer.pl" ] || { echo "xfer.pl must sit next to bbs.sh" >&2; exit 1; }
   echo "'$BBS_NAME' listening on port $PORT   (Ctrl-C to stop)"
-  echo "Sysop bot: $BOT_USER, model $BOT_MODEL via $OLLAMA_URL"
+  echo "Sysop bot: $BOT_USER, model $BOT_MODEL via $OLLAMA_URL, web search $([ "$BOT_WEB_SEARCH" = 1 ] && echo on || echo off)"
   [ "$FILES_ENABLED" = 1 ] && echo "File sharing: $UPL (max $MAX_UPLOAD_KB KB)" || echo "File sharing: off"
   if [ "$WEB_ENABLED" = 1 ] && ! command -v w3m >/dev/null 2>&1; then
     echo "Web browser is enabled but w3m is not installed. Web menu hidden." >&2

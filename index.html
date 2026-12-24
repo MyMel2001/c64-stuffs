@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C64 demos</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="webs/style.css">
+</head>
+<body>
+<header>
+<h1>C64 demos</h1>
+<p class="lead">21 demos to run in your browser, with a keyboard or a controller.</p>
+</header>
+<main>
+<div class="find">
+<input id="find" type="search" placeholder="Find a demo" aria-label="Find a demo" autocomplete="off">
+<button id="any" type="button">Surprise me</button>
+<span id="found" role="status"></span>
+</div>
+<ul class="list" id="list">
+<li><a class="name" href="ball-collider/index.html">Ball Collider</a><p>Four sprites bounce around a box.</p><a class="disk" href="ball-collider/ball-collider.d64" download aria-label="Download the Ball Collider disk image">Download .d64</a></li>
+<li><a class="name" href="block-clock/index.html">Block Clock</a><p>An analogue clock on an 80x50 grid of half-block characters, with a digital readout.</p><a class="disk" href="block-clock/block-clock.d64" download aria-label="Download the Block Clock disk image">Download .d64</a></li>
+<li><a class="name" href="bobbing-letters/index.html">Bobbing Letters</a><p>&quot;RETRO 64&quot; in eight double-size sprites.</p><a class="disk" href="bobbing-letters/bobbing-letters.d64" download aria-label="Download the Bobbing Letters disk image">Download .d64</a></li>
+<li><a class="name" href="chaos-triangle/index.html">Chaos Triangle</a><p>The chaos game: jump halfway to a random corner, again and again.</p><a class="disk" href="chaos-triangle/chaos-triangle.d64" download aria-label="Download the Chaos Triangle disk image">Download .d64</a></li>
+<li><a class="name" href="chip-jam/index.html">Chip Jam</a><p>A self-playing SID band: plucky pulse lead on a D minor pentatonic walk, saw bass over a four-chord loop, noise drums and a filter wah.</p><a class="disk" href="chip-jam/chip-jam.d64" download aria-label="Download the Chip Jam disk image">Download .d64</a></li>
+<li><a class="name" href="dither-tunnel/index.html">Dither Tunnel</a><p>A tunnel drawn once in four-way mirror with a twist, then moved by changing three colour registers.</p><a class="disk" href="dither-tunnel/dither-tunnel.d64" download aria-label="Download the Dither Tunnel disk image">Download .d64</a></li>
+<li><a class="name" href="fire-sparks/index.html">Fire Sparks</a><p>Rows of embers are fed to the bottom of the screen and the Kernal&#x27;s own scroll carries them up.</p><a class="disk" href="fire-sparks/fire-sparks.d64" download aria-label="Download the Fire Sparks disk image">Download .d64</a></li>
+<li><a class="name" href="generative-garden/index.html">Generative Garden</a><p>Six flowers at a time grow from the soil, each with its own height, leaves and bloom.</p><a class="disk" href="generative-garden/generative-garden.d64" download aria-label="Download the Generative Garden disk image">Download .d64</a></li>
+<li><a class="name" href="ifs-fern/index.html">IFS Fern</a><p>Barnsley&#x27;s fern: four random affine maps, applied over and over.</p><a class="disk" href="ifs-fern/ifs-fern.d64" download aria-label="Download the IFS Fern disk image">Download .d64</a></li>
+<li><a class="name" href="kaleidoscope/index.html">Kaleidoscope</a><p>A pattern in four-way mirror symmetry, moved by changing three colour registers.</p><a class="disk" href="kaleidoscope/kaleidoscope.d64" download aria-label="Download the Kaleidoscope disk image">Download .d64</a></li>
+<li><a class="name" href="lava-lamp/index.html">Lava Lamp</a><p>Plasma blobs from a few sine tables, moved by changing three colour registers.</p><a class="disk" href="lava-lamp/lava-lamp.d64" download aria-label="Download the Lava Lamp disk image">Download .d64</a></li>
+<li><a class="name" href="lissajous-scope/index.html">Lissajous Scope</a><p>An oscilloscope draws six frequency ratios in turn on an 80x50 grid of half-block characters, with colour changing along the curve.</p><a class="disk" href="lissajous-scope/lissajous-scope.d64" download aria-label="Download the Lissajous Scope disk image">Download .d64</a></li>
+<li><a class="name" href="mandel-blocks/index.html">Mandel Blocks</a><p>The Mandelbrot set in 20x13 colour blocks, 40 columns wide, with the bottom half mirrored from the top.</p><a class="disk" href="mandel-blocks/mandel-blocks.d64" download aria-label="Download the Mandel Blocks disk image">Download .d64</a></li>
+<li><a class="name" href="matrix-rain/index.html">Matrix Rain</a><p>Seven columns of falling letters and digits at a time, each with a white head and a green tail that fades out.</p><a class="disk" href="matrix-rain/matrix-rain.d64" download aria-label="Download the Matrix Rain disk image">Download .d64</a></li>
+<li><a class="name" href="screen-melt/index.html">Screen Melt</a><p>A rainbow picture melts down the screen one column at a time, by moving the colour RAM two rows at each step.</p><a class="disk" href="screen-melt/screen-melt.d64" download aria-label="Download the Screen Melt disk image">Download .d64</a></li>
+<li><a class="name" href="snowfall/index.html">Snowfall</a><p>Eight sprite snowflakes of two sizes fall past a night sky, stars, a moon and a row of pine trees.</p><a class="disk" href="snowfall/snowfall.d64" download aria-label="Download the Snowfall disk image">Download .d64</a></li>
+<li><a class="name" href="spiral-galaxy/index.html">Spiral Galaxy</a><p>A two-arm galaxy that turns when three colour registers cycle.</p><a class="disk" href="spiral-galaxy/spiral-galaxy.d64" download aria-label="Download the Spiral Galaxy disk image">Download .d64</a></li>
+<li><a class="name" href="still-alive/index.html">Still Alive (C64 port)</a><p>A port of Hudson Green&#x27;s QBASIC &quot;Still Alive&quot; demo (hudsongreen.com) to the C64: the credits ticker, the ten logos, the form header and the song, with the music on the SID chip.</p><a class="disk" href="still-alive/still-alive.d64" download aria-label="Download the Still Alive (C64 port) disk image">Download .d64</a></li>
+<li><a class="name" href="string-art/index.html">String Art</a><p>Curve stitching: 13 straight lines per quadrant, drawn in coloured dots, make a smooth curved envelope.</p><a class="disk" href="string-art/string-art.d64" download aria-label="Download the String Art disk image">Download .d64</a></li>
+<li><a class="name" href="vector-balls/index.html">Vector Balls</a><p>Eight hardware sprites chase each other around a 3:2 Lissajous knot.</p><a class="disk" href="vector-balls/vector-balls.d64" download aria-label="Download the Vector Balls disk image">Download .d64</a></li>
+<li><a class="name" href="warp-speed/index.html">Warp Speed</a><p>Stars sit on rays out from the centre.</p><a class="disk" href="warp-speed/warp-speed.d64" download aria-label="Download the Warp Speed disk image">Download .d64</a></li>
+</ul>
+</main>
+<script>
+(function () {
+  const items = [...document.querySelectorAll('#list li')], box = document.getElementById('find');
+  const text = items.map(li => li.textContent.toLowerCase());
+  const shown = () => items.filter(li => !li.hidden);
+  function filter() {
+    const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+    items.forEach((li, i) => { li.hidden = !words.every(w => text[i].includes(w)); });
+    document.getElementById('found').textContent = words.length ? shown().length + ' found' : '';
+  }
+  box.addEventListener('input', filter);
+  document.getElementById('any').addEventListener('click', () => {
+    const list = shown();
+    if (list.length) location.href = list[Math.floor(Math.random() * list.length)].querySelector('a').href;
+  });
+  filter();
+})();
+</script>
+</body>
+</html>

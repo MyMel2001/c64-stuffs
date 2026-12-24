@@ -36,7 +36,7 @@ sub raw_byte {
   vec($bits, fileno(STDIN), 1) = 1;
   return undef unless select($bits, undef, undef, $timeout) > 0;
   my $n = sysread(STDIN, my $c, 1);
-  if (!$n) { $on_hangup->() if $on_hangup; exit 1 }   # caller hung up
+  if (!$n) { $on_hangup->() if $on_hangup; exit($on_hangup ? 98 : 1) }   # caller hung up (98 tells bbs.sh)
   return ord $c;
 }
 
@@ -390,7 +390,7 @@ sub run_keys {
     kill 'KILL', @all;
     waitpid($pid, 1);
   };
-  $SIG{$_} = sub { $on_hangup->(); exit 1 } for qw(HUP TERM INT);
+  $SIG{$_} = sub { $on_hangup->(); exit 98 } for qw(HUP TERM INT);
   my $after_cr = $skip;
   until (waitpid($pid, 1) == $pid) {           # 1 = WNOHANG
     my $b = get_byte(0.1, 1);
