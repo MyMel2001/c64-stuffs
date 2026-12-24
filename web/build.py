@@ -5,7 +5,7 @@ Usage: python3 web/build.py games|tools|demos
 
 games/build/index.html            the index
 games/build/<folder>/index.html   one page for each program, with its disk inside
-games/build/_web/                 what the pages share: emulator, C64 ROMs, style sheet
+games/build/webs/                 what the pages share: emulator, C64 ROMs, style sheet
 
 The pages need no server or network: they also work when opened as files.
 The C64 ROMs come from VICE. Set C64_ROMS to their folder if they are not found.
@@ -289,10 +289,10 @@ PAGE = HEAD + '''<header>
 </main>
 <footer>Runs in a small C64 emulator inside this page.</footer>
 <script>window.PROGRAM = %(program)s;</script>
-<script src="../_web/c64.js"></script>
-<script src="../_web/drive.js"></script>
-<script src="../_web/roms.js"></script>
-<script src="../_web/page.js"></script>
+<script src="../webs/c64.js"></script>
+<script src="../webs/drive.js"></script>
+<script src="../webs/roms.js"></script>
+<script src="../webs/page.js"></script>
 </body>
 </html>
 '''
@@ -353,7 +353,7 @@ def main():
     if not roms:
         print("skipping the web pages: VICE's C64 ROMs were not found (set C64_ROMS to their folder)", file=sys.stderr)
         return
-    web = os.path.join(out, '_web')
+    web = os.path.join(out, 'webs')
     os.makedirs(web, exist_ok=True)
     for name in ('c64.js', 'drive.js', 'page.js', 'style.css'):
         shutil.copyfile(os.path.join(HERE, name), os.path.join(web, name))
@@ -384,7 +384,7 @@ def main():
         program = dict(info, id=section + '/' + folder, name=name, file=first, disk=pack(disk))
         esc = html.escape
         write(os.path.join(out, folder, 'index.html'), PAGE % {
-            'title': esc(title), 'about': esc(about), 'web': '../_web', 'plural': section, 'one': one,
+            'title': esc(title), 'about': esc(about), 'web': '../webs', 'plural': section, 'one': one,
             'disk': esc(name) + '.d64', 'help': text, 'program': script_json(program),
             'arrows': 'The arrow keys are a joystick in port 2 and <kbd>Space</kbd> is also its fire button.'
                       if info['joystick'] else 'The arrow keys are the cursor keys.',
@@ -397,7 +397,7 @@ def main():
         '<li><a class="name" href="{f}/index.html">{t}</a><p>{a}</p><a class="disk" href="{f}/{n}.d64" download aria-label="Download the {t} disk image">Download .d64</a></li>'
         .format(f=html.escape(f), t=html.escape(t), a=html.escape(a), n=html.escape(n)) for t, a, f, n in entries)
     write(os.path.join(out, 'index.html'), INDEX % {
-        'title': heading, 'web': '_web', 'one': one, 'items': items,
+        'title': heading, 'web': 'webs', 'one': one, 'items': items,
         'count': '%d %s' % (len(entries), one if len(entries) == 1 else section)})
     print('Wrote %d web page(s), start at %s/build/index.html' % (len(entries), section))
 
