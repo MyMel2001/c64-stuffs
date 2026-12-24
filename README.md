@@ -7,13 +7,14 @@ Games, tools and applications for the Commodore 64, written in Commodore 64 BASI
 | [games/](games/GAMES.md) | 458 games: 4 originals, 253 smaller ones, 200 single-mechanic ones and Candy Chase |
 | [tools/](tools/TOOLS.md) | 142 tools, 5 applications, `comix64` and a telnet BBS |
 | [demos/](demos/README.md) | 21 cool demos |
+| [web/](web/README.md) | The emulator and page builder that the build scripts use |
 
 
 ## Requirements
 
 - [VICE](https://vice-emu.sourceforge.io/), for `petcat`, `c1541` and `x64sc`. The scripts use the ones on your `PATH`, or look in `/Applications/vice-*/bin` on macOS.
 - A POSIX shell.
-- Python 3, to build `comix64`.
+- Python 3, to build `comix64` and the web pages.
 
 ## Build and run
 
@@ -24,6 +25,18 @@ Build all the games and tools:
 ```
 
 Each program gets a `.prg` and a `.d64` in `games/build/<name>/` or `tools/build/<name>/`. Rebuilding keeps an existing disk and replaces only the program on it, so your saved files stay.
+
+### Play in a web browser
+
+Each build also writes a web page for every program, and an index of them:
+
+- `games/build/index.html`
+- `tools/build/index.html`
+- `demos/build/index.html`
+
+Open one in a browser; no server or network is needed. A page runs its program in a small C64 emulator, takes a keyboard, a controller or the on-screen C64 keyboard, and has a button to download the disk image. Files a program saves are kept in that browser. [web/README.md](web/README.md) has the details.
+
+The pages contain the C64's ROMs, copied from your VICE. Those are not covered by this repository's license, so think about that before you put a `build` folder on a public site.
 
 Build only some:
 

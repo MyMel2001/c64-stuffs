@@ -1,5 +1,6 @@
 #!/bin/sh
 # Builds every demo into build/<folder>/: <name>.prg and <name>.d64
+# Then writes a playable web page for each into build/<folder>/index.html, and build/index.html
 # Usage: ./build.sh              build everything
 #        ./build.sh matrix-rain  build only the named folders
 # Still Alive is built too when still-alive/STILLALIVE.BAS (your QBASIC source) exists.
@@ -55,4 +56,10 @@ for dir in "$@"; do
   [ "$found" = 1 ] || [ "$named" = 0 ] || failed="$failed $dir(no-source)"
 done
 echo "built $ok demo(s)"
+# a web page for every disk in build/, and build/index.html to choose from
+if command -v python3 >/dev/null; then
+  python3 ../web/build.py demos || failed="$failed web-pages"
+else
+  echo "skipping the web pages (needs python3)" >&2
+fi
 [ -z "$failed" ] || { echo "FAILED:$failed" >&2; exit 1; }

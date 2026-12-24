@@ -1,5 +1,6 @@
 #!/bin/sh
 # Builds every game into build/<folder>/: <name>.prg and <name>.d64
+# Then writes a playable web page for each into build/<folder>/index.html, and build/index.html
 # Usage: ./build.sh            build everything
 #        ./build.sh sky-stacker ...   build only the named folders
 set -e
@@ -60,6 +61,12 @@ for dir in "$@"; do
   [ "$found" = 1 ] || [ "$named" = 0 ] || failed="$failed $dir(no-source)"
 done
 echo "Built $ok game(s) into build/"
+# a web page for every disk in build/, and build/index.html to choose from
+if command -v python3 >/dev/null; then
+  python3 ../web/build.py games || failed="$failed web-pages"
+else
+  echo "skipping the web pages (needs python3)" >&2
+fi
 if [ -n "$failed" ]; then
   echo "FAILED:$failed" >&2
   exit 1

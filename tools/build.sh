@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds every tool into build/<folder>/: <name>.prg and <name>.d64
 # comix64 is built into build/comix64/comix64.d64 (needs Python 3)
+# Then writes a playable web page for each into build/<folder>/index.html, and build/index.html
 # Usage: ./build.sh            build everything
 #        ./build.sh writer ...   build only the named folders
 set -e
@@ -62,6 +63,12 @@ for dir in "$@"; do
   [ "$found" = 1 ] || [ "$named" = 0 ] || failed="$failed $dir(no-source)"
 done
 echo "Built $ok tool(s) into build/"
+# a web page for every disk in build/, and build/index.html to choose from
+if command -v python3 >/dev/null; then
+  python3 ../web/build.py tools || failed="$failed web-pages"
+else
+  echo "skipping the web pages (needs python3)" >&2
+fi
 if [ -n "$failed" ]; then
   echo "FAILED:$failed" >&2
   exit 1
