@@ -10,6 +10,7 @@ A telnet bulletin board for macOS and Linux, written in Bash and awk. It uses `n
 - **AI sysop bot:** mention the bot in a topic to chat with it. It runs on a local Ollama model, and its name and model are configurable.
 - **C64 BASIC doors:** run `.bas` programs from the `doors/` folder. The included doors are Hello, Guess the Number, ASCII Intruders, and Adventure 64.
 - **BASIC prompt:** a sandboxed C64 BASIC prompt for experimenting. Type `QUIT`, `EXIT`, or `BACK` to return to the menu.
+- **comix64 shell:** each caller can open their own sandboxed port of the [comix64](../../comix64/README.md) shell, with a private home folder, scripts and the `mini` editor.
 - **File sharing:** users can upload, download, and view files. Files move over the telnet connection with XMODEM or YMODEM. Sysops can turn the feature off.
 - **Customizable screens:** the login, welcome, and goodbye screens are plain text files you can edit.
 - **Sysops:** a list of sysop usernames in `ops.txt`, with a sysop menu and moderation tools.
@@ -48,7 +49,7 @@ ollama pull sparksammy/samantha-4-combo:small
 
 ## Quick Start
 
-1. Put `bbs.sh`, `basic.awk` and `xfer.pl` in the same folder.
+1. Put `bbs.sh`, `basic.awk`, `comixsh.sh` and `xfer.pl` in the same folder.
 2. Start the server from that folder:
 
    ```bash
@@ -72,6 +73,7 @@ Press `Ctrl-C` in the server terminal to stop the BBS.
 ```
 bbs.sh               server and session logic
 basic.awk            C64 BASIC interpreter (sandboxed)
+comixsh.sh           comix64 shell (sandboxed)
 xfer.pl              line input and XMODEM/YMODEM transfers
 config.env           settings, read fresh for every caller
 login-screen.txt     shown before login
@@ -85,8 +87,10 @@ boards/              one file per topic, holding its posts
 inbox/               one file per user, holding their mentions
 cooldown/            last-post timestamps, used for the posting cooldown
 doors/               C64 BASIC programs (.bas)
+comix/home/<user>/   each user's comix64 home folder
+comix/etc/           motd and profile of the comix64 shell, read-only to users
 uploads/             shared files (name is configurable)
-logs/                access.log and basic.err
+logs/                access.log, basic.err and comixsh.err
 ```
 
 ## Configuration
@@ -108,6 +112,8 @@ Settings live in `config.env`. The server reads it for every new connection, so 
 | `FILES_ENABLED` | `1` | Set to `0` to turn off file sharing completely |
 | `UPLOADS_DIR` | `uploads` | Upload folder, relative to the BBS folder or an absolute path |
 | `MAX_UPLOAD_KB` | `512` | Largest file a user may share, in kilobytes |
+| `COMIX_ENABLED` | `1` | Set to `0` to turn off the comix64 shell |
+| `COMIX_MAX_FILE_KB` | `1024` | Largest file in a user's comix64 home, in kilobytes (1024 is 1 MB) |
 
 ### Door budgets
 
@@ -127,6 +133,31 @@ The three text files support these placeholders, which are replaced when the fil
 Edit `login-screen.txt`, `welcome.txt`, and `goodbye.txt` in any text editor. Keep lines under 80 characters so they fit on a standard terminal.
 
 **PETSCII art:** put a `.seq` sequence file next to a screen (`login-screen.seq`, `welcome.seq`, `goodbye.seq`) and it is shown instead of the `.txt` version. `.seq` files are sent byte-for-byte, so they are meant for PETSCII terminals (CCGMS, Novaterm and the like); placeholders are not replaced in them. Delete the `.seq` to go back to the `.txt` screen.
+
+## The comix64 Shell
+
+`[C]` in the main menu starts `comixsh.sh` for that caller. It is comix64's shell, `highway`, ported to Bash: pipes, redirection, `&&`, `||`, `&`, variables, `$((...))`, `if`, `while`, `for`, scripts, and the same commands. `help` lists them, `^C` stops a command, and `exit` returns to the BBS.
+
+- **Files:** everyone gets their own `/home`, which starts with a few examples and is kept between calls. `/etc` holds `motd` and `profile`, which you can edit on the host in `comix/etc/`.
+- **Editor:** `mini file` works as on comix64: `^O` save, `^X` exit, `^K` cut, `^U` paste, `^W` find.
+- **BASIC:** `basic` opens a prompt and `basic -f file.bas` runs a file, both in the BBS's own interpreter.
+- **Left out:** `telnet`, because callers could use it to reach your network, and `tinyjs`.
+- **PETSCII callers** use comix64's keys: shift and `-` for `|`, F1 and F3 for `{` and `}`.
+
+| Limit | |
+|---|---|
+| file size | 1 MB (`COMIX_MAX_FILE_KB`) |
+| files and folders per user | 63, so a home can use at most about 63 MB |
+| one command line | 60 seconds of running, or 20,000 statements |
+| one script | 500 statements |
+
+A write that would pass the file size limit is refused, and the old file is kept.
+
+To try it without the BBS, run it in a terminal:
+
+```bash
+bash comixsh.sh
+```
 
 ## Topics
 
@@ -213,6 +244,7 @@ If Ollama is unreachable, the bot posts a short "brain is offline" message inste
 - **Passwords are case-insensitive.** They are lowercased before hashing, so `Tiger42` and `tiger42` are the same password. This makes passwords easier to type on old terminals, but it also reduces the number of possible passwords.
 - **Passwords are salted and hashed** with SHA-256. This is fine for a hobby board but not a substitute for a proper authentication system.
 - **Uploads are not scanned.** Only share files you trust, and keep `MAX_UPLOAD_KB` low enough to protect your disk.
+- **The comix64 shell is an interpreter.** It only knows its own commands: nothing a caller types is run by Bash or as a program on the host. Paths can't leave the made-up file tree, symbolic links are refused, and only the caller's own home is writable. It still runs as the user who started the BBS, so don't run the BBS as root.
 - **BASIC programs run sandboxed.** They can't touch the file system, run shell commands, or open network connections. The step and output limits stop runaway loops.
 
 ## Troubleshooting

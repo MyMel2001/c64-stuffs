@@ -110,6 +110,7 @@ load_config() {
   : "${OLLAMA_URL:=http://localhost:11434}" "${COOLDOWN_MIN:=15}" "${COOLDOWN_MAX:=45}"
   : "${IDLE_TIMEOUT:=900}" "${BASIC_MAX_STEPS:=2000000}" "${BASIC_MAX_OUTPUT:=200000}"
   : "${FILES_ENABLED:=1}" "${UPLOADS_DIR:=uploads}" "${MAX_UPLOAD_KB:=512}"
+  : "${COMIX_ENABLED:=1}" "${COMIX_MAX_FILE_KB:=1024}"
   : "${WEB_ENABLED:=1}" "${WEB_HOME:=https://wiby.me/}" "${WEB_TIMEOUT:=120}"
   BOT_LC=$(lower "$BOT_USER")
   case "$UPLOADS_DIR" in
@@ -137,6 +138,8 @@ PETSCII_CASE=upper            # upper = capitals only, matches PETSCII art; mixe
 FILES_ENABLED=1               # 0 turns file sharing off completely
 UPLOADS_DIR="uploads"         # relative to the BBS folder, or an absolute path
 MAX_UPLOAD_KB=512             # largest file a user may share, in kilobytes
+COMIX_ENABLED=1               # 0 turns the comix64 shell off
+COMIX_MAX_FILE_KB=1024        # largest file in a user's comix64 home, in kilobytes (1024 = 1 MB)
 EOF
 
   seed "$DIR/login-screen.txt" <<'EOF'
@@ -703,6 +706,27 @@ basic_prompt() {
   say "Leaving the BASIC prompt."
 }
 
+# ============================================================ comix64 shell
+comix_ok() { [ "$COMIX_ENABLED" = 1 ] && [ -f "$DIR/comixsh.sh" ]; }
+
+# Start this caller's own comixsh.sh, with a clean environment. It interprets
+# commands itself and only ever writes to comix/home/<user>; see comixsh.sh.
+comix_shell() {
+  local rc rows=24 cols=80
+  [ "$PETSCII" = 1 ] && { rows=23; cols=40; }
+  log_event "SHELL $USER_NAME"
+  # Ask the client for character-at-a-time mode: WILL SGA, WILL ECHO, DO SGA
+  printf '\377\373\003\377\373\001\377\375\003' >&4
+  perl "$DIR/xfer.pl" shell "$SAW_CR" env -i PATH="$PATH" PETSCII="$PETSCII" \
+    COMIX_MAX_FILE_KB="$COMIX_MAX_FILE_KB" COMIX_ROWS="$rows" COMIX_COLS="$cols" \
+    IDLE_TIMEOUT="$IDLE_TIMEOUT" BASIC_MAX_STEPS="$BASIC_MAX_STEPS" BASIC_MAX_OUTPUT="$BASIC_MAX_OUTPUT" \
+    "$BASH" "$DIR/comixsh.sh" "$USER_NAME" 2>>"$DIR/logs/comixsh.err"
+  rc=$?
+  SAW_CR=0; PENDING=0
+  log_event "SHELL $USER_NAME left (status $rc)"
+  [ "$rc" = 99 ] && { log_event "DROP $USER_NAME ${NCAT_REMOTE_ADDR:-?}"; exit 0; }   # idle
+}
+
 doors_menu() {
   local files f c i
   while :; do
@@ -764,6 +788,7 @@ main_menu() {
     say "  ==== MAIN MENU ====================================="
     say "   [T] Topics     [D] Doors (C64 BASIC)    [B] BASIC prompt"
     say "   [I] Inbox ($(inbox_count) new)"
+    comix_ok && say "   [C] comix64 shell"
     web_ok && say "   [W] Web browser (text)"
     [ "$FILES_ENABLED" = 1 ] && say "   [F] File sharing"
     is_op && say "   [S] Sysop menu"
@@ -776,6 +801,7 @@ main_menu() {
       i) inbox_menu ;;
       f) [ "$FILES_ENABLED" = 1 ] && files_menu ;;
       s) is_op && sysop_menu ;;
+      c) comix_ok && comix_shell ;;
       w) web_ok && web_menu ;;
       q) bye ;;
     esac
@@ -819,6 +845,7 @@ start_server() {
   if [ "$WEB_ENABLED" = 1 ] && ! command -v w3m >/dev/null 2>&1; then
     echo "Web browser is enabled but w3m is not installed. Web menu hidden." >&2
   fi
+  echo "comix64 shell: $(comix_ok && echo "on, $COMIX_MAX_FILE_KB KB per file" || echo off)"
   echo "Web browser: $([ "$WEB_ENABLED" = 1 ] && echo "on, home $WEB_HOME" || echo off)"
   # Supervise ncat: a caller leaving (idle boot, hangup, a crashed session) must
   # never take the listener down. If ncat ever exits, log why and start it again.

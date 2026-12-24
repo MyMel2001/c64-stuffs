@@ -5,6 +5,8 @@
 #   xfer.pl line TIMEOUT SKIP_LF PENDING ECHO   prints <skip_lf><saw_telnet><pending:3><text>
 #   xfer.pl petscii                         stdin ASCII -> stdout PETSCII (NUL escapes a raw byte)
 #   xfer.pl keys SKIP_LF CMD...             runs CMD, feeding it the caller's keys
+#   xfer.pl shell SKIP_LF CMD...            the same for comixsh.sh: ^C also sends USR1 to CMD
+#                                           and its children, and more C64 keys are translated
 #   xfer.pl send TELNET x|k|y FILE
 #   xfer.pl recv TELNET x|y DIR MAX_BYTES    x saves DIR/xmodem, y saves DIR/<sent name>
 #
@@ -27,6 +29,7 @@ my ($iac, $verb) = (0, 0);       # telnet command parser state
 # ---------------------------------------------------------------- input
 # One byte straight off the wire. No buffering, so nothing is lost when we exit.
 our $on_hangup;                  # run_keys sets this to stop its child
+our $shell_mode = 0;             # run_keys: feeding comixsh.sh
 sub raw_byte {
   my ($timeout) = @_;
   my $bits = '';
@@ -53,6 +56,7 @@ sub get_byte {
       if    ($b == IAC)                { $iac = 0; return IAC }
       elsif ($b >= WILL && $b <= DONT) { $verb = $b; $iac = 2 }
       elsif ($b == SB)                 { $iac = 3 }
+      elsif ($b == 244 && $shell_mode) { $iac = 0; return 3 }   # Interrupt Process: ^C
       else                             { $iac = 0 }
     }
     elsif ($iac == 2) {
@@ -368,6 +372,7 @@ sub read_line {
 # ---------------------------------------------------------------- full screen
 # For programs that read single keys (w3m). Enter arrives as CR LF or CR NUL,
 # but the program must see only the CR, or the extra byte acts as a second key.
+# Exits with the program's own status.
 sub run_keys {
   my ($skip, @cmd) = @_;
   local $SIG{PIPE} = 'DEFAULT';
@@ -395,14 +400,18 @@ sub run_keys {
     next if $extra;
     if ($ENV{PETSCII}) {                       # PETSCII keys -> what w3m expects
       my %k = (0x11 => "\e[B", 0x91 => "\e[A", 0x1d => "\e[C", 0x9d => "\e[D", 0x14 => "\x08");
+      # comix64's keys: shift - is |, F1 {, F3 }, F5 and F7 page, HOME, and _
+      %k = (%k, 0xdd => '|', 0x85 => '{', 0x86 => '}', 0x87 => "\e[5~", 0x88 => "\e[6~",
+            0x13 => "\e[H", 0xa4 => '_') if $shell_mode;
       if (exists $k{$b})                { syswrite($in, $k{$b}); next }
       if ($b >= 65  && $b <= 90)        { $b += 32 }
       elsif ($b >= 193 && $b <= 218)    { $b -= 128 }
       elsif ($b >= 128)                 { next }
     }
     syswrite($in, chr $b);
+    kill 'USR1', $tree->($pid) if $b == 3 && $shell_mode;
   }
-  exit 0;
+  exit($? >> 8);
 }
 
 # ---------------------------------------------------------------- petscii
@@ -440,7 +449,7 @@ sub run_petscii {
     my $b = ord $_[0];
     return $b >= 65 && $b <= 90 ? ($mixed ? chr($b + 128) : $_[0])
          : $b >= 97 && $b <= 122 ? chr($b - 32)
-         : $b == 95 ? "\xa4" : $_[0];
+         : $b == 95 ? "\xa4" : $b == 124 ? "\xdd" : $_[0];
   };
   my $goto = sub {                       # absolute move, always from home
     ($row, $col) = ($clamp->($_[0], 0, $H - 1), $clamp->($_[1], 0, $W - 1));
@@ -628,6 +637,7 @@ my $mode = shift @ARGV || '';
 if ($mode eq 'petscii') { run_petscii() }
 if ($mode eq 'line') { read_line(@ARGV) }
 if ($mode eq 'keys') { run_keys(@ARGV) }
+if ($mode eq 'shell') { $shell_mode = 1; run_keys(@ARGV) }
 
 $telnet = shift @ARGV;
 my $proto = shift @ARGV;
