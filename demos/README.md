@@ -1,8 +1,8 @@
 # Demos
 
-Twenty original demos for the C64 written in BASIC V2, a port of Hudson Green's QBASIC "Still Alive" demo, and 190 machine code demos built on a shared engine (see "More demos in machine code" below).
+A port of Hudson Green's QBASIC "Still Alive" demo (the one BASIC demo), twenty hand written real time demos in 6502 machine code, and 190 more machine code demos built on a shared engine (see "More demos in machine code" below).
 
-BASIC runs at a few hundred statements a second, so these demos lean on the hardware to do the work: sprites, colour registers, the Kernal's scroll, a redefined character set, the SID chip. The palette-cycling ones (Dither Tunnel, Lava Lamp, Kaleidoscope, Spiral Galaxy, Warp Speed) draw once and then move the whole screen with two or three POKEs per frame.
+The twenty used to be BASIC programs. BASIC runs at a few hundred statements a second, so they were rebuilt in machine code: real time vector graphics on a hires bitmap (chaos game, Lissajous figures, curve stitching, fractal trees and ferns, a 3D starfield and galaxy, a clock), sprite physics and multiplexing (vector balls, ball collider, bobbing letters, snowfall), and text mode simulations (matrix rain, falling sand, Game of Life, metaballs, a rotozoomer, a screen melt, a SID visualiser). Four of the old BASIC demos were replaced by something new because newer demos had made them redundant: Kaleidoscope became Rotozoom, Dither Tunnel became Falling Sand, Mandel Blocks became Life Bloom and Fire Sparks became a Christmas tree. All of them play music on the SID.
 
 ## Build
 
@@ -11,34 +11,34 @@ BASIC runs at a few hundred statements a second, so these demos lean on the hard
 ./build.sh matrix-rain     # just one
 ```
 
-Needs `petcat` and `c1541` from VICE. Each demo folder also has its own `build-and-run.sh`, which builds it and starts `x64sc`.
+Needs `xa` and `c1541` (from VICE); `petcat` is only used for Still Alive. Each demo folder also has its own `build-and-run.sh`, which builds it and starts `x64sc`.
 
-## The demos
+## The twenty real time demos
+
+Hand written in machine code (the effects are in [`../engine/asm/d_*.s`](../engine/asm), the tables are made by [`../engine/py/demoold.py`](../engine/py/demoold.py)).
 
 | Demo | What it is |
 |------|------------|
-| [string-art](string-art/README.md) | curve stitching with mirrored dots |
-| [vector-balls](vector-balls/README.md) | eight sprites around a Lissajous knot |
-| [matrix-rain](matrix-rain/README.md) | falling glyphs with fading tails |
-| [warp-speed](warp-speed/README.md) | stars streaming outwards |
-| [bobbing-letters](bobbing-letters/README.md) | ROM letters as bobbing sprites |
-| [fire-sparks](fire-sparks/README.md) | embers carried up by the Kernal scroll |
-| [dither-tunnel](dither-tunnel/README.md) | a tunnel moved by palette cycling |
-| [lissajous-scope](lissajous-scope/README.md) | an oscilloscope in half-block graphics |
-| [ball-collider](ball-collider/README.md) | sprites and the collision register |
-| [snowfall](snowfall/README.md) | sprite snow in a night scene |
-| [generative-garden](generative-garden/README.md) | random flowers growing |
-| [chip-jam](chip-jam/README.md) | a self-playing SID band |
-| [lava-lamp](lava-lamp/README.md) | plasma by palette cycling |
-| [block-clock](block-clock/README.md) | an analogue clock in half-block graphics |
-| [ifs-fern](ifs-fern/README.md) | Barnsley's fern |
-| [chaos-triangle](chaos-triangle/README.md) | a Sierpinski triangle from random jumps |
-| [mandel-blocks](mandel-blocks/README.md) | the Mandelbrot set in colour blocks |
-| [screen-melt](screen-melt/README.md) | the picture melts down the screen |
-| [kaleidoscope](kaleidoscope/README.md) | mirrored patterns by palette cycling |
-| [spiral-galaxy](spiral-galaxy/README.md) | a turning two-arm galaxy |
-
-A few demos take a while to draw before they move (the Mandelbrot takes about three minutes, the fern a couple); each README says so.
+| [string-art](string-art/README.md) | curve stitching with mirrored lines and cycling colours |
+| [vector-balls](vector-balls/README.md) | eight shaded sprite balls forming rotating 3D shapes |
+| [matrix-rain](matrix-rain/README.md) | falling code with fading tails, and a message in the rain |
+| [warp-speed](warp-speed/README.md) | a 3D starfield with perspective |
+| [bobbing-letters](bobbing-letters/README.md) | big sprite letters on sine waves that fly in and out |
+| [rotozoom](rotozoom/README.md) | a real time rotating and zooming texture (was Kaleidoscope) |
+| [falling-sand](falling-sand/README.md) | a sand simulation over pegs and funnels (was Dither Tunnel) |
+| [lissajous-scope](lissajous-scope/README.md) | an oscilloscope drawing ten kinds of Lissajous figures |
+| [ball-collider](ball-collider/README.md) | sprite balls with physics, turning gravity and collisions |
+| [snowfall](snowfall/README.md) | sixteen multiplexed flakes in a pine forest, with Jingle Bells |
+| [generative-garden](generative-garden/README.md) | fractal trees growing in four seasons |
+| [chip-jam](chip-jam/README.md) | a piano roll and level bars driven by the SID player |
+| [lava-lamp](lava-lamp/README.md) | five real time metaballs |
+| [block-clock](block-clock/README.md) | an analogue clock with a digital readout |
+| [ifs-fern](ifs-fern/README.md) | Barnsley's fern and four more iterated function systems |
+| [chaos-triangle](chaos-triangle/README.md) | the chaos game, nine ways |
+| [life-bloom](life-bloom/README.md) | Conway's Game of Life with glowing trails (was Mandel Blocks) |
+| [screen-melt](screen-melt/README.md) | four pictures melt into each other like a famous wipe |
+| [xmas-tree](xmas-tree/README.md) | a blinking Christmas tree with snow and a carol (was Fire Sparks) |
+| [spiral-galaxy](spiral-galaxy/README.md) | a turning two-arm galaxy in 3D |
 
 ## Still Alive
 
@@ -48,7 +48,7 @@ Some demos change memory layout (the character set sits at `$3000`, with BASIC's
 
 ## More demos in machine code
 
-190 more demos written in 6502 machine code and built with `xa`. They share the engine in [`../engine/asm`](../engine/asm) (a stable raster kernel, a SID music player, scrollers and big titles); each folder holds the demo source `<name>.s`, a song, the generated pictures or tables, a `README.md` and a `build-and-run.sh`. The folder name is the demo name. Most of them play a different song, and Space leaves the demo. `./build.sh` builds them with the BASIC ones (it needs `xa` for these).
+190 more demos written in 6502 machine code and built with `xa`. They share the engine in [`../engine/asm`](../engine/asm) (a stable raster kernel, a SID music player, scrollers and big titles); each folder holds the demo source `<name>.s`, a song, the generated pictures or tables, a `README.md` and a `build-and-run.sh`. The folder name is the demo name. Most of them play a different song, and Space leaves the demo. `./build.sh` builds all of them (it needs `xa`).
 
 ### Pictures (80)
 

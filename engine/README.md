@@ -6,6 +6,8 @@ Shared 6502 code and Python generators behind the machine code demos in `demos/`
 
 - `asm/core.s`, `defs.s`, `stable.s`, `bars.s`, `scroll.s`, `music.s`, `ftab.s`, `ramp.s`: a stable double-interrupt raster kernel, a SID music player with an instrument table, big 2x2 titles and a scroller.
 - `asm/fx_art.s`, `fx_bars.s`, `fx_fire.s`, `fx_tab.s`: the four demo families (procedural pictures, raster bars, fire, table-driven effects).
+- `asm/d_math.s`, `d_lib.s`, `d_spr.s`, `d_txt.s` and the effects `d_*.s`: the hand written real time demos (the twenty that used to be BASIC). `d_math.s` has the signed and unsigned multiplies and a better random number, `d_lib.s` a hires bitmap library (plot, line, text), `d_spr.s` the sprite demo backdrop and `d_txt.s` the double buffered ramp font text mode set up. `d_chaos`, `d_scope`, `d_qix`, `d_galaxy`, `d_warp`, `d_fern`, `d_garden` and `d_clock` draw on the bitmap, `d_vball`, `d_bounce`, `d_bobble` and `d_snow` (a sprite multiplexer) move sprites, and `d_matrix`, `d_roto`, `d_sand`, `d_life`, `d_lava`, `d_melt`, `d_chip` and `d_xmas` are text mode or bitmap effects.
+- `py/demoold.py` writes those twenty demos (`python3 demoold.py [names]`); `py/carols.py` holds the Christmas carols (Jingle Bells, We Wish You a Merry Christmas) as note lists for the SID player. Unlike the other generators, `demoold.py` replaces the folders of the old BASIC demos.
 - `py/demolist.py`, `demolist2.py`, `demofx.py`, `demofx2.py`, `artgen.py`, `tabgen.py`, `music.py`: write every demo folder (source, song, pictures or tables, README, `build-and-run.sh`).
 
 ## Games

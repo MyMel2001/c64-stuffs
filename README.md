@@ -1,12 +1,12 @@
 # c64-stuffs
 
-Games, tools, applications and demos for the Commodore 64, written in Commodore 64 BASIC V2, plus machine code (DEMOOD, 150 arcade and puzzle games and 190 demos built with `xa`).
+Games, tools, applications and demos for the Commodore 64, written in Commodore 64 BASIC V2, plus machine code (DEMOOD, 150 arcade and puzzle games and 210 demos built with `xa`).
 
 | Folder | What is in it |
 |---|---|
 | [games/](games/GAMES.md) | 608 games: 150 machine code arcade and puzzle games, 4 originals, 253 smaller ones, 200 single-mechanic ones and Candy Chase |
 | [tools/](tools/TOOLS.md) | 267 tools, 5 applications, `comix64` and a telnet BBS |
-| [demos/](demos/README.md) | 211 demos: 21 in BASIC and 190 in machine code |
+| [demos/](demos/README.md) | 211 demos: 210 in machine code and the BASIC port of Still Alive |
 | [engine/](engine/README.md) | The shared 6502 engines and Python generators behind the machine code games and demos |
 | [web/](web/README.md) | The emulator and page builder that the build scripts use |
 
@@ -80,7 +80,7 @@ The 267 tools cover maths, unit conversion, money, health, electronics, home and
 
 ## Demos
 
-[Twenty original demos](demos/README.md) written in BASIC (plasma by palette cycling, sprites, a self-playing SID band, fractals and more), and a [C64 port of Hudson Green's QBASIC "Still Alive" demo](demos/still-alive/README.md). The port is built from your own copy of the QBASIC source, because the song is not stored in this repository. `demos/build.sh` builds the twenty. There are also 190 machine code demos (pictures, raster bars, fire and table-driven effects) built with `xa`.
+[Twenty real time demos](demos/README.md) in machine code (vector graphics, sprite physics and multiplexing, metaballs, a rotozoomer, Game of Life, a Christmas tree and more), and a [C64 port of Hudson Green's QBASIC "Still Alive" demo](demos/still-alive/README.md). The port is built from your own copy of the QBASIC source, because the song is not stored in this repository. `demos/build.sh` builds them all. There are also 190 more machine code demos (pictures, raster bars, fire and table-driven effects) built with `xa`.
 
 ## Applications
 
