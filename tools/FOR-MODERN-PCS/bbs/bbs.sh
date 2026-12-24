@@ -104,6 +104,9 @@ hash_pw()    { printf '%s:%s' "$1" "$2" | sha256_hex; }
 random_hex() { head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
 # ============================================================ setup
+on_off() {                             # 1, true, yes or on -> 1, anything else -> 0
+  case "$(lower "$1" | tr -d ' \r')" in 1|true|yes|on) echo 1 ;; *) echo 0 ;; esac
+}
 load_config() {
   . "$DIR/config.env"
   : "${BBS_NAME:=NodeMixaholic BBS}" "${PORT:=8444}" "${BOT_USER:=Samantha}" "${BOT_MODEL:=sparksammy/samantha-4-combo:small}"
@@ -112,6 +115,9 @@ load_config() {
   : "${FILES_ENABLED:=1}" "${UPLOADS_DIR:=uploads}" "${MAX_UPLOAD_KB:=512}"
   : "${COMIX_ENABLED:=1}" "${COMIX_MAX_FILE_KB:=1024}"
   : "${WEB_ENABLED:=1}" "${WEB_HOME:=https://wiby.me/}" "${WEB_TIMEOUT:=120}"
+  FILES_ENABLED=$(on_off "$FILES_ENABLED")
+  COMIX_ENABLED=$(on_off "$COMIX_ENABLED")
+  WEB_ENABLED=$(on_off "$WEB_ENABLED")
   BOT_LC=$(lower "$BOT_USER")
   case "$UPLOADS_DIR" in
     /*) UPL=$UPLOADS_DIR ;;

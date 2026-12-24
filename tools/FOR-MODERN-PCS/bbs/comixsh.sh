@@ -607,7 +607,8 @@ dispatch() {
     sh|highway|source|.) script "${W[1]}" ;;
     mini)      app_ok && c_mini ;;
     basic)     app_ok && c_basic ;;
-    telnet|tinyjs) err "not available on the BBS" ;;
+    tinyjs|minijs) app_ok && c_tinyjs ;;
+    telnet)    err "not available on the BBS" ;;
     ./*|*.sh)  script "$CM" ;;
     *)         err "command not found"; RC=127 ;;
   esac
@@ -645,7 +646,7 @@ c_help() {
   outln "gtop help history hog kill killall"
   outln "less ls mkdir mv oomkiller printf ps"
   outln "pwd rm sh sleep test timealive touch"
-  outln "apps: basic mini"
+  outln "apps: basic mini tinyjs"
   outln "your files: /home, $MAX_KB KB per file"
   outln "^C stops a command, exit leaves"
 }
@@ -1186,6 +1187,46 @@ c_basic() {
   LASTKEY=$SECONDS WAITED=$((WAITED + SECONDS - t))
 }
 
+# ============================================================ tinyjs
+# tinyjs.awk opens no files: it sends requests here, and js_host serves them under
+# the same path and size rules as every other command. The answers go back by a fifo.
+js_host() {
+  local m c tmp="$HOMES/.tmp.$ME.$$.w"
+  while IFS= read -r m; do
+    c=${m:1}
+    case "$m" in
+      O*) scrln "$c" ;;
+      P*) scr "$c" ;;
+      I*) edit_line "$c" 0; printf '%s\n' "$LINE" ;;
+      E*) resolve "$c"; case "$KIND" in file|dir) echo 1 ;; *) echo 0 ;; esac ;;
+      R*) resolve "$c"
+          if [ -n "$c" ] && [ "$KIND" = file ]; then
+            awk '{ gsub(/\t/, "    "); gsub(/[[:cntrl:]]/, ""); print "+" $0 }' < "$RP"; echo .
+          else echo '!'; fi ;;
+      W*) IFS= read -r m || return 1
+          printf '%b' "$m" > "$tmp"; RC=0         # its only escapes are \\ and \n
+          if [ -n "$c" ] && store "$tmp" "$c" 0; then echo 1; else rm -f "$tmp"; echo 0; fi ;;
+      X*) to_int "$c"; return "$I" ;;
+    esac
+  done
+  return 1
+}
+c_tinyjs() {
+  local t=$SECONDS mode=repl arg="" fifo="$HOMES/.tmp.$ME.$$.f"
+  [ -f "$DIR/tinyjs.awk" ] || { err "tinyjs.awk is missing"; return; }
+  if [ "${W[1]}" = -e ]; then mode=code arg=${W[2]}
+  elif [ "$NW" -gt 1 ]; then
+    mode=file arg=${W[1]}; resolve "$arg"
+    [ -n "$arg" ] && [ "$KIND" = file ] || { err "$arg: no such file"; return; }
+  fi
+  rm -f "$fifo"; mkfifo "$fifo" || { err "cannot start"; return; }
+  JSMODE=$mode JSARG=$arg awk -v MAXSTEPS="$((BSTEPS * 2))" -v MAXOUT="$BOUT" -f "$DIR/tinyjs.awk" < "$fifo" |
+    js_host > "$fifo"
+  RC=$?
+  rm -f "$fifo"
+  LASTKEY=$SECONDS WAITED=$((WAITED + SECONDS - t))
+}
+
 # ============================================================ mini, the editor
 m_row() {                               # draw text line $1
   local r=$(($1 - TP)) h=""
@@ -1383,6 +1424,21 @@ EOF
 80 end
 100 dim q(5):q(2)=7:print q(2)^2
 110 return
+EOF
+    seed "$H/hello.js" <<'EOF'
+var u = require("util");
+function fib(n) { if (n < 2) return n; return fib(n-1) + fib(n-2); }
+console.log("fib(7) =", fib(7));
+var a = [1, 2, 3];
+a.push(4);
+for (var i = 0; i < a.length; i++) { a[i] = u.square(a[i]); }
+console.log(a.join(","), u.name);
+var o = {x: 1}; o.x += 5; o["y"] = "z";
+console.log(o.x + o.y, typeof o, "abc".toUpperCase());
+EOF
+    seed "$H/util.js" <<'EOF'
+exports.square = function(n) { return n * n; };
+exports.name = "util";
 EOF
   fi
   set +f; shopt -s nullglob              # temp files of sessions that were cut off
