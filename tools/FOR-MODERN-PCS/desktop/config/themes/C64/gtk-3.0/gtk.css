@@ -1,0 +1,42 @@
+/* White on plain black: the greys of other themes become chequered noise on a C64.
+   It stands alone, because Adwaita's more specific rules would win over these. */
+* {
+  background-color: #000000;
+  color: #ffffff;
+  border: 0 solid #8888ff;
+  -gtk-icon-style: symbolic;
+}
+*:disabled { color: #999999; }
+label, image, cellview { background-color: transparent; }
+
+menubar > menuitem { padding: 3px 7px; }
+menu, .menu, .context-menu, popover, tooltip { border-width: 1px; padding: 2px; }
+menu > menuitem { padding: 4px 6px; min-width: 40px; }
+menu separator, separator { background-color: #777777; min-width: 1px; min-height: 1px; }
+button { padding: 3px 7px; border-width: 1px; }
+toolbar { padding: 2px; }
+toolbar button, menuitem button { border-width: 0; padding: 3px 5px; }
+entry { padding: 3px 6px; border-width: 1px; min-height: 18px; caret-color: #ffff00; }
+textview, textview text { caret-color: #ffff00; }
+notebook > header tab { padding: 3px 8px; border-width: 1px; }
+treeview.view { padding: 2px; }
+frame > border { border-width: 1px; }
+dialog .dialog-vbox, messagedialog .dialog-vbox { padding: 6px; }
+
+check, radio { min-width: 12px; min-height: 12px; border-width: 1px; margin-right: 4px; }
+check:checked, radio:checked { background-color: #ffff00; }
+
+scrollbar { background-color: #333333; }
+scrollbar slider { background-color: #aaaaaa; min-width: 10px; min-height: 20px; }
+scrollbar.horizontal slider { min-width: 20px; min-height: 10px; }
+progressbar trough { min-height: 8px; border-width: 1px; }
+progressbar progress { background-color: #00aa00; min-height: 8px; }
+scale { min-height: 14px; min-width: 14px; }
+scale slider { background-color: #ffffff; min-width: 12px; min-height: 12px; }
+
+*:selected, *:selected > *, selection, menuitem:hover, menuitem:hover > *,
+button:hover, button:active, button:checked, notebook > header tab:checked {
+  background-color: #0000aa;
+  color: #ffffff;
+}
+entry:focus, button:focus, .view:focus { border-color: #ffff00; }

@@ -1,0 +1,13 @@
+! An 8x8 bitmap font, the size of a C64 character: c64desk.py recognises its
+! characters exactly instead of guessing them with OCR. Bold would change them.
+XTerm*font: -schumacher-clean-medium-r-normal--8-80-75-75-c-80-iso646.1991-irv
+XTerm*allowBoldFonts: false
+XTerm*utf8: 0
+XTerm*background: black
+XTerm*foreground: white
+XTerm*cursorColor: green
+XTerm*cursorUnderLine: true
+XTerm*geometry: 74x36+4+4
+XTerm*saveLines: 2000
+XTerm*scrollBar: false
+XTerm*fontMenu*Font: fixed

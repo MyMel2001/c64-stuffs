@@ -1,0 +1,43 @@
+#!/bin/sh
+# Runs inside the container: X/VNC server, desktop, and the ncat listener.
+set -eu
+: "${DESKTOP_PASSWORD:?set DESKTOP_PASSWORD (desktop.sh does this for you)}"
+GEOMETRY=${GEOMETRY:-624x384}
+export DISPLAY=:1 HOME=/home/c64
+
+umask 077
+RUN=$(mktemp -d)
+printf '%s\n' "$DESKTOP_PASSWORD" | vncpasswd -f > "$RUN/passwd"
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
+
+Xtigervnc :1 -geometry "$GEOMETRY" -depth 24 -rfbport 5900 -AlwaysShared \
+  -SecurityTypes VncAuth -PasswordFile "$RUN/passwd" -desktop "C64 desktop" &
+XPID=$!
+
+n=0
+until xset q >/dev/null 2>&1; do
+  n=$((n + 1))
+  [ "$n" -lt 100 ] || { echo "The X server did not start" >&2; exit 1; }
+  sleep 0.1
+done
+xset s off
+xsetroot -solid black
+xrdb -merge /etc/c64desk/Xresources
+
+# The desktop's own programs do not need to know the password.
+(
+  unset DESKTOP_PASSWORD
+  export GTK_THEME=C64 GTK_OVERLAY_SCROLLING=0 NO_AT_BRIDGE=1
+  # Firefox: a container without capabilities cannot make the namespaces that its
+  # sandbox wants, and tabs crash. The rest of the sandbox (seccomp) stays on.
+  export MOZ_ASSUME_USER_NS=0
+  exec dbus-launch --exit-with-session openbox --startup "sh -c 'tint2 -c /etc/c64desk/tint2rc & xterm &'"
+) &
+
+# If ncat ever stops, start it again; if X stops, end so the container restarts.
+echo "Telnet desktop listening on port 6464"
+while kill -0 "$XPID" 2>/dev/null; do
+  ncat -lk -p 6464 --max-conns "${MAX_CALLERS:-4}" \
+    --exec "/usr/bin/python3 /opt/c64desk/c64desk.py" || true
+  sleep 1
+done

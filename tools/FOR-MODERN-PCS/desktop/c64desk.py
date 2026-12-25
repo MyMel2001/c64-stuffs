@@ -1,0 +1,930 @@
+#!/usr/bin/env python3
+"""Drive a VNC desktop from a Commodore 64 terminal.
+
+ncat runs this once per caller, with the connection on stdin and stdout. It logs
+in to the VNC server, turns the picture into 40x25 PETSCII, reads the text on it
+with OCR so it can be drawn as real characters, and turns C64 keys into mouse
+and keyboard events.
+
+No telnet negotiation is ever sent: UltimateTerm (the C64 Ultimate's terminal)
+stays in plain PETSCII mode as long as the first byte it receives is not IAC.
+"""
+import hmac
+import io
+import os
+import select
+import socket
+import struct
+import sys
+import threading
+import time
+
+COLS, ROWS = 39, 24          # picture area. Column 40 is never written: the C64
+STATUS_ROW = 24              # would wrap and link lines. Row 25 is the status bar.
+
+# ------------------------------------------------------------------ PETSCII
+CLR, HOME, CR = 0x93, 0x13, 0x0D
+DOWN, UP, RIGHT, LEFT = 0x11, 0x91, 0x1D, 0x9D
+RVS_ON, RVS_OFF = 0x12, 0x92
+COLOUR_CODES = [0x90, 0x05, 0x1C, 0x9F, 0x9C, 0x1E, 0x1F, 0x9E,
+                0x81, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B]
+BLACK, WHITE, RED, CYAN, PURPLE, GREEN, BLUE, YELLOW = range(8)
+ORANGE, BROWN, LRED, DGREY, GREY, LGREEN, LBLUE, LGREY = range(8, 16)
+PALETTE = [(0, 0, 0), (255, 255, 255), (136, 57, 50), (103, 182, 189),
+           (139, 63, 150), (85, 160, 73), (64, 49, 141), (191, 206, 114),
+           (139, 84, 41), (87, 66, 0), (184, 105, 98), (80, 80, 80),
+           (120, 120, 120), (148, 224, 137), (120, 105, 196), (159, 159, 159)]
+SPACE = (0x20, 0, WHITE)     # a cell is (PETSCII code, reversed, colour)
+
+
+def petscii(text):
+    """ASCII -> PETSCII codes for the lower/upper character set."""
+    special = {"_": 0xA4, "|": 0xDD, "~": 0x2D, "{": 0x28, "}": 0x29,
+               "`": 0x27, "\\": 0x5C, "\u2190": 0x5F}
+    subst = {"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+             "\u2014": "-", "\u2013": "-", "\u00a9": "c", "\u2022": "*"}
+    out = []
+    for ch in text:
+        ch = subst.get(ch, ch)
+        b = ord(ch)
+        if ch in special:
+            out.append(special[ch])
+        elif "a" <= ch <= "z":
+            out.append(b - 32)
+        elif "A" <= ch <= "Z":
+            out.append(b + 128)
+        elif 32 <= b < 96:
+            out.append(b)
+        else:
+            out.append(0x3F)
+    return out
+
+
+class Screen:
+    """The C64's screen: what it shows now, what it should show, and the bytes
+    that turn one into the other."""
+
+    def __init__(self, rate):
+        self.rate = rate                       # bytes per second
+        self.tokens, self.stamp = 0.0, time.monotonic()
+        self.want = [[SPACE] * COLS for _ in range(ROWS + 1)]
+        self.reset()
+
+    def reset(self):
+        """Forget what the terminal shows, and clear it on the next flush."""
+        self.have = [[SPACE] * COLS for _ in range(ROWS + 1)]
+        self.pos, self.rev, self.colour = (0, 0), 0, None
+        self.prefix = [0x0E, 0x08, CLR]        # lower case set, locked; clear
+
+    def text(self, row, col, text, colour=WHITE, rev=0):
+        for i, code in enumerate(petscii(text)):
+            if 0 <= col + i < COLS:
+                self.want[row][col + i] = (code, rev, colour)
+
+    def blank(self):
+        self.want = [[SPACE] * COLS for _ in range(ROWS + 1)]
+
+    def _move(self, r, c):
+        r0, c0 = self.pos
+        if (r, c) == (r0, c0):
+            return []
+        dr, dc = r - r0, c - c0
+        ways = [[DOWN if dr > 0 else UP] * abs(dr) + [RIGHT if dc > 0 else LEFT] * abs(dc),
+                [HOME] + [DOWN] * r + [RIGHT] * c]
+        if dr > 0:                             # a CR also ends reverse video
+            ways.append([CR] + [DOWN] * (dr - 1) + [RIGHT] * c)
+        best = min(ways, key=len)
+        if best[0] == CR:
+            self.rev = 0
+        self.pos = (r, c)
+        return best
+
+    def _cell(self, r, c, cell):
+        code, rev, colour = cell
+        out = self._move(r, c)
+        if code != 0x20 or rev:                # an empty space has no colour
+            if colour != self.colour:
+                out.append(COLOUR_CODES[colour])
+                self.colour = colour
+        if rev != self.rev:
+            out.append(RVS_ON if rev else RVS_OFF)
+            self.rev = rev
+        out.append(code)
+        self.have[r][c] = cell
+        self.pos = (r, c + 1)
+        return out
+
+    def pending(self):
+        return bool(self.prefix) or self.want != self.have
+
+    def flush(self, park):
+        """Send as many changes as the rate allows, nearest the pointer first,
+        so moving it stays quick while a large redraw is still under way."""
+        now = time.monotonic()
+        self.tokens = min(self.rate * 0.25, self.tokens + (now - self.stamp) * self.rate)
+        self.stamp = now
+        if self.tokens < 40:
+            return
+        out, self.prefix = self.prefix, []
+        rows = sorted(range(ROWS + 1), key=lambda r: (abs(r - park[0]) > 1 and r != STATUS_ROW, r))
+        for r in rows:
+            if self.want[r] == self.have[r]:
+                continue
+            for c in range(COLS):
+                if self.want[r][c] != self.have[r][c]:
+                    out += self._cell(r, c, self.want[r][c])
+            if len(out) >= self.tokens:
+                break
+        if out:
+            out += self._move(*park)           # the blinking cursor marks the pointer
+            self.tokens -= len(out)
+            write_all(bytes(out))
+
+
+def write_all(data):
+    while data:
+        data = data[os.write(1, data):]
+
+
+# ------------------------------------------------------------------ keyboard in
+class Hangup(Exception):
+    pass
+
+
+class Keys:
+    """Bytes from the caller, with any telnet commands removed."""
+
+    def __init__(self):
+        self.state = 0
+
+    def read(self, timeout):
+        if not select.select([0], [], [], max(0, timeout))[0]:
+            return b""
+        data = os.read(0, 256)
+        if not data:
+            raise Hangup
+        out = bytearray()
+        for b in data:
+            if self.state == 0:
+                if b == 255:
+                    self.state = 1
+                else:
+                    out.append(b)
+            elif self.state == 1:              # IAC x
+                self.state = 2 if 251 <= b <= 254 else 3 if b == 250 else 0
+            elif self.state == 2:              # IAC WILL x
+                self.state = 0
+            elif self.state == 3:              # IAC SB ... IAC SE
+                self.state = 4 if b == 255 else 3
+            else:
+                self.state = 0 if b == 240 else 3
+        return bytes(out)
+
+
+def letter(b):
+    """The letter a PETSCII key code stands for, or ''. Capitals mean shifted."""
+    if 0x41 <= b <= 0x5A:
+        return chr(b + 32)
+    if 0xC1 <= b <= 0xDA:
+        return chr(b - 128)
+    if 0x61 <= b <= 0x7A:                      # the same keys, older code range
+        return chr(b - 32)
+    return ""
+
+
+# X11 key symbols
+K_BACKSPACE, K_TAB, K_RETURN, K_ESCAPE, K_DELETE = 0xFF08, 0xFF09, 0xFF0D, 0xFF1B, 0xFFFF
+K_HOME, K_LEFT, K_UP, K_RIGHT, K_DOWN, K_END = 0xFF50, 0xFF51, 0xFF52, 0xFF53, 0xFF54, 0xFF57
+K_CTRL, K_SHIFT, K_SUPER, K_F1 = 0xFFE3, 0xFFE1, 0xFFEB, 0xFFBE
+
+# C= and a letter sends a graphics character. Here that means CTRL and the letter,
+# because the C64's own CTRL-H, M, Q, S and T are the same codes as other keys.
+CBM_LETTERS = {0xB0: "a", 0xBF: "b", 0xBC: "c", 0xAC: "d", 0xB1: "e", 0xBB: "f",
+               0xA5: "g", 0xB4: "h", 0xA2: "i", 0xB5: "j", 0xA1: "k", 0xB6: "l",
+               0xA7: "m", 0xAA: "n", 0xB9: "o", 0xAF: "p", 0xAB: "q", 0xB2: "r",
+               0xAE: "s", 0xA3: "t", 0xB8: "u", 0xBE: "v", 0xB3: "w", 0xBD: "x",
+               0xB7: "y", 0xAD: "z"}
+TYPE_KEYS = {
+    CR: [K_RETURN], 0x8D: [K_SHIFT, K_RETURN], 0x14: [K_BACKSPACE], 0x94: [K_DELETE],
+    UP: [K_UP], DOWN: [K_DOWN], LEFT: [K_LEFT], RIGHT: [K_RIGHT],
+    HOME: [K_HOME], CLR: [K_END], 0xA0: [0x20], 0x03: [K_CTRL, ord("c")],
+    0x89: [K_ESCAPE], 0x8A: [K_TAB],                    # F2, F4
+    0x5C: [ord("\\")], 0x5E: [ord("^")],                # pound, up arrow
+    0xDB: [ord("{")], 0xDD: [ord("|")], 0xDC: [ord("}")],   # shift +, shift -, C= -
+    0xA4: [ord("_")], 0xBA: [ord("`")], 0xDE: [ord("~")],   # C= @, shift @, pi
+}
+TYPE_KEYS.update({code: [K_CTRL, ord(ch)] for code, ch in CBM_LETTERS.items()})
+for _i, _code in enumerate([0x81, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9A, 0x9B]):
+    TYPE_KEYS[_code] = [K_F1 + _i]                      # C= 1 to C= 8: F1 to F8
+
+
+def type_key(b):
+    """X11 key symbols to press together for a PETSCII key, or None."""
+    if b in TYPE_KEYS:
+        return TYPE_KEYS[b]
+    if letter(b):
+        return [ord(letter(b))]
+    if 0x20 <= b <= 0x5D:
+        return [b]
+    if 1 <= b <= 26:
+        return [K_CTRL, b + 96]
+    return None
+
+
+# ------------------------------------------------------------------ VNC client
+class Vnc:
+    """A small RFB 3.8 client. A thread keeps self.fb up to date."""
+
+    def __init__(self, host, port, password):
+        import numpy
+        self.np = numpy
+        self.sock = socket.create_connection((host, port), timeout=10)
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self.stream = self.sock.makefile("rb")
+        self.send_lock = threading.Lock()
+        self._handshake(password)
+        self.sock.settimeout(None)
+        self.lock = threading.Lock()           # guards fb, serial and damage
+        self.fb = numpy.zeros((self.h, self.w, 3), numpy.uint8)
+        self.serial = 0
+        self.damage = []
+        self.dead = False
+        self.ready = threading.Event()
+        # 32-bit little endian, blue in the lowest byte
+        self._send(struct.pack(">B3xBBBBHHHBBB3x", 0, 32, 24, 0, 1, 255, 255, 255, 16, 8, 0))
+        # CopyRect, Raw, DesktopSize; Cursor keeps the arrow out of the picture
+        self._send(struct.pack(">BxH4i", 2, 4, 1, 0, -223, -239))
+        # Once a caller moves the pointer, the server stops drawing the arrow for it
+        self.pointer(0, 0, 0)
+        self.pointer(self.w // 2, self.h // 2, 0)
+        self._request(0)
+        threading.Thread(target=self._reader, daemon=True).start()
+
+    def _read(self, n):
+        data = self.stream.read(n)
+        if data is None or len(data) < n:
+            raise ConnectionError("VNC server closed the connection")
+        return data
+
+    def _send(self, data):
+        with self.send_lock:
+            self.sock.sendall(data)
+
+    def _handshake(self, password):
+        self._read(12)
+        self._send(b"RFB 003.008\n")
+        count = self._read(1)[0]
+        if not count:
+            raise ConnectionError(self._reason())
+        kinds = self._read(count)
+        if 2 in kinds:
+            from Cryptodome.Cipher import DES
+            self._send(b"\x02")
+            # VNC uses each password byte with its bits in reverse order
+            key = bytes(int(f"{b:08b}"[::-1], 2)
+                        for b in password.encode("latin-1")[:8].ljust(8, b"\0"))
+            self._send(DES.new(key, DES.MODE_ECB).encrypt(self._read(16)))
+        elif 1 in kinds:
+            self._send(b"\x01")
+        else:
+            raise ConnectionError("no supported VNC security type")
+        if struct.unpack(">I", self._read(4))[0]:
+            raise ConnectionError(self._reason())
+        self._send(b"\x01")                    # share the desktop
+        self.w, self.h = struct.unpack(">HH", self._read(4))
+        self._read(16)
+        self._read(struct.unpack(">I", self._read(4))[0])
+
+    def _reason(self):
+        return self._read(struct.unpack(">I", self._read(4))[0]).decode("latin-1")
+
+    def _request(self, incremental):
+        self._send(struct.pack(">BBHHHH", 3, incremental, 0, 0, self.w, self.h))
+
+    def _reader(self):
+        try:
+            while True:
+                kind = self._read(1)[0]
+                if kind == 0:
+                    self._update()
+                elif kind == 1:                # colour map: not used
+                    _, _, n = struct.unpack(">BHH", self._read(5))
+                    self._read(6 * n)
+                elif kind == 3:                # clipboard
+                    self._read(struct.unpack(">3xI", self._read(7))[0])
+                elif kind != 2:                # 2 is the bell
+                    raise ConnectionError("unknown VNC message")
+        except (OSError, ValueError, struct.error):
+            self.dead = True
+            self.ready.set()
+
+    def _update(self):
+        np = self.np
+        resized = False
+        for _ in range(struct.unpack(">xH", self._read(3))[0]):
+            x, y, w, h, enc = struct.unpack(">HHHHi", self._read(12))
+            if enc == 0:
+                raw = np.frombuffer(self._read(w * h * 4), np.uint8).reshape(h, w, 4)
+                with self.lock:
+                    self.fb[y:y + h, x:x + w] = raw[:, :, 2::-1]
+            elif enc == 1:
+                sx, sy = struct.unpack(">HH", self._read(4))
+                with self.lock:
+                    self.fb[y:y + h, x:x + w] = self.fb[sy:sy + h, sx:sx + w].copy()
+            elif enc == -223:
+                with self.lock:
+                    self.w, self.h = w, h
+                    self.fb = np.zeros((h, w, 3), np.uint8)
+                resized = True
+                continue
+            elif enc == -239:
+                self._read(w * h * 4 + (w + 7) // 8 * h)
+                continue
+            else:
+                raise ConnectionError("unknown VNC encoding")
+            with self.lock:
+                self.serial += 1
+                self.damage = self.damage[-50:] + [(x, y, w, h)]
+        self.ready.set()
+        self._request(0 if resized else 1)
+
+    def snapshot(self):
+        with self.lock:
+            damage, self.damage = self.damage, []
+            return self.fb.copy(), self.serial, damage
+
+    def pointer(self, x, y, buttons):
+        self._send(struct.pack(">BBHH", 5, buttons, x, y))
+
+    def keys(self, syms):
+        for down, order in ((1, syms), (0, syms[::-1])):
+            for sym in order:
+                self._send(struct.pack(">BBxxI", 4, down, sym))
+
+
+# ------------------------------------------------------------------ picture
+class Picture:
+    """Finds the PETSCII graphics character and colour closest to each 8x8 block."""
+
+    def __init__(self, np):
+        self.np = np
+        y, x = np.mgrid[0:8, 0:8]
+        t, b, l, r = y < 4, y >= 4, x < 4, x >= 4
+        hor, ver = (y == 3) | (y == 4), (x == 3) | (x == 4)
+        shapes = {
+            0xA1: l, 0xA2: b, 0xBE: t & l, 0xBC: t & r, 0xBB: b & l, 0xAC: b & r,
+            0xBF: (t & l) | (b & r),
+            0xA3: y < 1, 0xB7: y < 2, 0xB8: y < 3, 0xA4: y > 6, 0xAF: y > 5, 0xB9: y > 4,
+            0xB4: x < 2, 0xB5: x < 3, 0xAA: x > 5, 0xB6: x > 4,
+            0xC0: hor, 0xDD: ver, 0xDB: hor | ver,
+            0xAB: ver | (hor & (x > 2)), 0xB3: ver | (hor & (x < 5)),
+            0xB1: hor | (ver & (y < 5)), 0xB2: hor | (ver & (y > 2)),
+            0xAD: (ver & (y < 5)) | (hor & (x > 2)), 0xBD: (ver & (y < 5)) | (hor & (x < 5)),
+            0xB0: (ver & (y > 2)) | (hor & (x > 2)), 0xAE: (ver & (y > 2)) | (hor & (x < 5)),
+        }
+        self.codes = [(0x20, 0), (0x20, 1)]
+        masks = [np.zeros((8, 8)), np.ones((8, 8))]
+        for code, shape in shapes.items():
+            self.codes += [(code, 0), (code, 1)]
+            masks += [shape * 1.0, 1.0 - shape]
+        self.codes.append((0xA6, 0))           # chequered: half brightness
+        masks.append(np.full((8, 8), 0.5))
+        self.masks = np.array(masks, np.float32).reshape(-1, 64)
+        self.cover = (self.masks ** 2).sum(1)
+        self.weight = np.sqrt(np.array([0.30, 0.55, 0.15], np.float32))
+        self.colours = np.array(PALETTE, np.float32)[1:] * self.weight
+        self.power = (self.colours ** 2).sum(1)
+
+    def cells(self, image):
+        """image: (ROWS*8, COLS*8, 3) -> rows of cells"""
+        np = self.np
+        px = (image.astype(np.float32) * self.weight).reshape(ROWS, 8, COLS, 8, 3)
+        px = px.transpose(0, 2, 1, 3, 4).reshape(ROWS * COLS, 64, 3)
+        lit = np.einsum("sp,cpk->csk", self.masks, px, optimize=True)
+        # squared error of (shape, colour) on black, without the constant part
+        err = self.cover[None, :, None] * self.power - 2 * (lit @ self.colours.T)
+        best = err.reshape(ROWS * COLS, -1).argmin(1)
+        shape, colour = np.divmod(best, len(self.power))
+        out = [(*self.codes[s], int(c) + 1) if s else SPACE for s, c in zip(shape, colour)]
+        return [out[r * COLS:(r + 1) * COLS] for r in range(ROWS)]
+
+    def nearest(self, rgb):
+        """The closest colour to rgb that is not black."""
+        d = self.np.asarray(rgb, self.np.float32) * self.weight - self.colours
+        return int((d ** 2).sum(1).argmin()) + 1
+
+
+class Terminal:
+    """Reads the terminal's text exactly. Its font is 8x8 pixels in two colours,
+    so every character is one of 95 known patterns, wherever its window is."""
+
+    FONT = "/usr/share/fonts/X11/misc/clR8x8.pcf.gz"
+
+    def __init__(self, np):
+        import gzip
+        from PIL import PcfFontFile
+        self.np = np
+        with gzip.open(self.FONT) as f:
+            glyphs = PcfFontFile.PcfFontFile(io.BytesIO(f.read())).glyph
+        table = {}
+        for code in range(33, 127):
+            (_, _), (x0, y0, x1, y1), _, image = glyphs[code]
+            cell = np.zeros((8, 8), bool)
+            # the font's baseline is one row above the bottom of the cell
+            cell[7 + y0:7 + y1, x0:x1] = np.array(image, bool)
+            table[self.pack(cell)] = code      # the left column is always empty
+        self.known = np.array(sorted(table), np.uint64)
+        self.codes = np.array([table[int(k)] for k in self.known], np.uint8)
+        self.solid = np.array([10 <= bin(int(k)).count("1") <= 54 for k in self.known])
+
+    def pack(self, bits):
+        return int(self.np.packbits(bits).view(">u8")[0])
+
+    def read(self, fb, box):
+        np = self.np
+        x0, y0, x1, y1 = box
+        crop = fb[y0:y1, x0:x1].astype(np.uint32)
+        if min(crop.shape[:2]) < 8:
+            return []
+        rgb = crop[:, :, 0] << 16 | crop[:, :, 1] << 8 | crop[:, :, 2]
+        win = np.lib.stride_tricks.sliding_window_view(rgb, (8, 8))
+        bits = np.packbits((win != win[:, :, :1, :1]).reshape(*win.shape[:2], 64), axis=2)
+        value = bits.view(">u8")[:, :, 0].astype(np.uint64)
+        at = np.minimum(np.searchsorted(self.known, value), len(self.known) - 1)
+        match = self.known[at] == value
+        plain = match | (value == 0)           # a character, or empty
+        ys, xs = np.nonzero(match)
+        if not len(ys):
+            return []
+        at = at[ys, xs]
+        # Characters of one window share a grid. A few pixels anywhere can look
+        # like a dot or a dash, so only trust grids holding several real letters.
+        grid = (ys % 8) * 8 + xs % 8
+        good = np.bincount(grid[self.solid[at]], minlength=64)[grid] >= 3
+        found = sorted(zip(ys[good].tolist(), xs[good].tolist(), self.codes[at[good]].tolist(),
+                           self.solid[at[good]].tolist()))
+        words, run = [], []
+        for y, x, code, solid in found + [(-1, -1, 0, False)]:
+            if run and (y != run[0][0] or x != run[-1][1] + 8):
+                a, b, c = run[0][1], run[0][0], run[-1][1] + 8
+                # The edge of a button can pass for a "_" or "|": without a real
+                # letter, the cells on both sides must look like a terminal's too
+                if any(ch[3] for ch in run) or (
+                        (a < 8 or plain[b, a - 8]) and (c >= plain.shape[1] or plain[b, c])):
+                    words.append((x0 + a, y0 + b, x0 + c, y0 + b + 8,
+                                  "".join(chr(ch[2]) for ch in run),
+                                  fb[y0 + b:y0 + b + 8, x0 + a:x0 + c]))
+                run = []
+            run.append((y, x, code, solid))
+        return words
+
+
+class Reader:
+    """Reads all other text on screen with Tesseract, in a thread. self.words holds
+    (x0, y0, x1, y1, text, pixels) in desktop coordinates; a word is dropped as
+    soon as the pixels under it change."""
+
+    def __init__(self, np):
+        import tesserocr
+        from PIL import Image
+        self.np, self.Image, self.lib = np, Image, tesserocr
+        path = os.environ.get("TESSDATA_PREFIX", "/usr/share/tesseract-ocr/5/tessdata")
+        self.api = tesserocr.PyTessBaseAPI(path=path, lang="eng", psm=tesserocr.PSM.SPARSE_TEXT)
+        self.words, self.version = [], 0
+        self.job, self.wake = None, threading.Condition()
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def submit(self, fb, box, known):
+        """known: words that were read exactly; they are left out."""
+        original, fb = fb, fb.copy()
+        for x0, y0, x1, y1, _, px in known:
+            fb[y0:y1, x0:x1] = px[0, 0]
+        with self.wake:
+            self.job = (fb, original, box)     # only the newest one matters
+            self.wake.notify()
+
+    def _run(self):
+        while True:
+            with self.wake:
+                while self.job is None:
+                    self.wake.wait()
+                (fb, original, box), self.job = self.job, None
+            try:
+                found = [w + (original[w[1]:w[3], w[0]:w[2]].copy(),) for w in self._read(fb, box)]
+            except Exception as e:             # the picture still works without it
+                print("OCR failed:", e, file=sys.stderr)
+                continue
+            x0, y0, x1, y1 = box
+            keep = [w for w in self.words
+                    if w[2] <= x0 or w[0] >= x1 or w[3] <= y0 or w[1] >= y1]
+            self.words = keep + found
+            self.version += 1
+
+    def _read(self, fb, box):
+        np = self.np
+        x0, y0, x1, y1 = box
+        crop = fb[y0:y1, x0:x1]
+        grey = crop @ np.array([0.30, 0.55, 0.15], np.float32)
+        h, w = grey.shape
+        # Dark text on white everywhere: the difference from the local background,
+        # which is the most common shade in each 16x16 block around a pixel.
+        flat = np.empty_like(grey)
+        for by in range(0, h, 8):
+            for bx in range(0, w, 8):
+                part = grey[max(0, by - 4):by + 12, max(0, bx - 4):bx + 12].astype(np.uint8)
+                flat[by:by + 8, bx:bx + 8] = np.bincount(part.ravel()).argmax()
+        diff = np.abs(grey - flat)
+        ink = 255 - np.clip(diff * 1.6, 0, 255)
+        scale = 3
+        image = self.Image.fromarray(ink.astype(np.uint8)).resize(
+            (w * scale, h * scale), self.Image.BICUBIC)
+        self.api.SetImage(image)
+        self.api.SetSourceResolution(96 * scale)
+        self.api.Recognize()
+        words, level = [], self.lib.RIL.WORD
+        it = self.api.GetIterator()
+        for item in self.lib.iterate_level(it, level) if it else ():
+            if item.Empty(level) or item.Confidence(level) < 45:
+                continue
+            text = (item.GetUTF8Text(level) or "").strip()
+            a, b, c, d = (v // scale for v in item.BoundingBox(level))
+            c, d = min(w, c + 1), min(h, d + 1)
+            if not any(ch.isalnum() for ch in text) and len(text) > 3:
+                continue
+            if not text or d - b < 3 or d - b > 40 or c - a < 1:
+                continue
+            words.append((x0 + a, y0 + b, x0 + c, y0 + d, text))
+        return words
+
+    def current(self, fb):
+        eq = self.np.array_equal
+        return [w for w in self.words if eq(fb[w[1]:w[3], w[0]:w[2]], w[5])]
+
+
+# ------------------------------------------------------------------ session
+HELP = """\
+\x01MOUSE MODE\x02
+cursor keys, W A S D  move the pointer
+ with shift: W A S D  move it faster
+I J K L               move a little
+RETURN, space         click
+2 double click    R   right click
+H hold/drop       M   middle click
+U scroll up       N   scroll down
+Z zoom in         X   zoom out
+T text on/off     F   draw again
+O programs menu   V   next window
+B close window    G   maximise window
+Q hang up
+\x01TYPING MODE\x02
+The left arrow key (above CTRL) swaps
+the two modes.
+F2 is ESC, F4 is TAB, F8 is zoom.
+C= and a letter is CTRL and the letter.
+C= and 1-8 is F1-F8.
+pound \\  shift+ {  C=- }  shift- |
+C=@ _    pi ~      shift@ `
+
+\x01Press any key\x02""".split("\n")
+
+
+class Session:
+    def __init__(self, vnc, screen, keys):
+        self.vnc, self.screen, self.keys = vnc, screen, keys
+        self.picture = Picture(vnc.np)
+        self.terminal = Terminal(vnc.np)
+        self.reader = Reader(vnc.np)
+        from PIL import Image
+        self.Image = Image
+        self.typing = self.held = self.help = self.quitting = False
+        self.text = True
+        self.zoom = 1
+        self.x, self.y = vnc.w // 2, vnc.h // 2
+        self.vx = self.vy = 0
+        self.drawn = self.read = None          # what the last redraw / OCR was for
+        self.changed = 0.0
+        self.typed = 0.0
+        self.base = None
+
+    # ---- view
+    def cell(self):
+        """Desktop pixels per character: the whole desktop, then 8, then 4."""
+        fit = max(-(-self.vnc.w // COLS), -(-self.vnc.h // ROWS), 8)
+        sizes = [fit, 8, 4] if fit > 8 else [8, 4]
+        self.zoom = min(self.zoom, len(sizes) - 1)
+        return sizes[self.zoom]
+
+    def follow(self, x, y):
+        """Move the view if (x, y) is close to its edge. It jumps by half a
+        screen, since every move of the view redraws the whole C64 screen."""
+        cell = self.cell()
+
+        def axis(view, pos, span, size, margin):
+            if pos < view + margin or pos >= view + span - margin:
+                view = (pos - span // 2) // cell * cell
+            return max(0, min(view, max(0, -(-(size - span) // cell) * cell)))
+
+        margin = 2 * cell
+        self.vx = axis(self.vx, x, COLS * cell, self.vnc.w, margin)
+        self.vy = axis(self.vy, y, ROWS * cell, self.vnc.h, margin)
+
+    def set_zoom(self, zoom):
+        self.zoom = max(0, zoom)
+        cell = self.cell()
+        self.vx = (self.x - COLS * cell // 2) // cell * cell
+        self.vy = (self.y - ROWS * cell // 2) // cell * cell
+        self.follow(self.x, self.y)
+
+    # ---- input
+    def move(self, dx, dy):
+        self.x = max(0, min(self.vnc.w - 1, self.x + dx))
+        self.y = max(0, min(self.vnc.h - 1, self.y + dy))
+        self.vnc.pointer(self.x, self.y, int(self.held))
+        self.follow(self.x, self.y)
+
+    def click(self, mask, times=1):
+        self.held = False
+        for _ in range(times):
+            self.vnc.pointer(self.x, self.y, mask)
+            time.sleep(0.03)
+            self.vnc.pointer(self.x, self.y, 0)
+            time.sleep(0.03)
+
+    def key(self, b):
+        """Handle one key. Returns False to hang up."""
+        if self.help:
+            self.help = False
+            return True
+        if self.quitting:
+            self.quitting = False
+            return letter(b).lower() != "y"
+        if b == 0x5F:                          # left arrow
+            self.typing = not self.typing
+        elif b == 0x8C:                        # F8
+            self.set_zoom(self.zoom + 1 if self.zoom < 2 else 0)
+        elif self.typing:
+            syms = type_key(b)
+            if syms:
+                self.vnc.keys(syms)
+                self.typed = time.monotonic()
+        else:
+            self.mouse_key(b)
+        return True
+
+    def mouse_key(self, b):
+        ch, cell = letter(b), self.cell()
+        steps = {UP: (0, -1), DOWN: (0, 1), LEFT: (-1, 0), RIGHT: (1, 0),
+                 "w": (0, -1), "s": (0, 1), "a": (-1, 0), "d": (1, 0),
+                 "W": (0, -5), "S": (0, 5), "A": (-5, 0), "D": (5, 0)}
+        fine = {"i": (0, -2), "k": (0, 2), "j": (-2, 0), "l": (2, 0)}
+        low = ch.lower()
+        if b in steps or ch in steps:
+            dx, dy = steps.get(b) or steps[ch]
+            self.move(dx * cell, dy * cell)
+        elif low in fine:
+            self.move(*fine[low])
+        elif b in (CR, 0x20, 0xA0):
+            self.click(1)
+        elif b == 0x32:
+            self.click(1, 2)
+        elif low == "r":
+            self.click(4)
+        elif low == "m":
+            self.click(2)
+        elif low == "u":
+            self.click(8)
+        elif low == "n":
+            self.click(16)
+        elif low == "h":
+            self.held = not self.held
+            self.vnc.pointer(self.x, self.y, int(self.held))
+        elif b == HOME:
+            self.move(self.vnc.w // 2 - self.x, self.vnc.h // 2 - self.y)
+        elif low == "z" or b == 0x2B:
+            self.set_zoom(self.zoom + 1)
+        elif low == "x" or b == 0x2D:
+            self.set_zoom(self.zoom - 1)
+        elif low == "t":
+            self.text = not self.text
+            self.drawn = None
+        elif low == "f":
+            self.screen.reset()
+        elif low == "o":
+            self.vnc.keys([K_SUPER, 0x20])
+        elif low == "v":
+            self.vnc.keys([K_SUPER, K_TAB])
+        elif low == "b":
+            self.vnc.keys([K_SUPER, ord("q")])
+        elif low == "g":
+            self.vnc.keys([K_SUPER, ord("m")])
+        elif low == "q":
+            self.quitting = True
+        elif b in (0x3F, 0x2F):
+            self.help = True
+
+    # ---- drawing
+    def crop(self, fb):
+        np, cell = self.vnc.np, self.cell()
+        w, h = COLS * cell, ROWS * cell
+        part = fb[self.vy:self.vy + h, self.vx:self.vx + w]
+        if part.shape[:2] != (h, w):           # a view larger than the desktop
+            full = np.zeros((h, w, 3), np.uint8)
+            full[:part.shape[0], :part.shape[1]] = part
+            part = full
+        if cell != 8:
+            part = np.asarray(self.Image.fromarray(part).resize(
+                (COLS * 8, ROWS * 8), self.Image.BOX))
+        return part
+
+    def box(self):
+        """The part of the desktop in view."""
+        cell = self.cell()
+        return (self.vx, self.vy, min(self.vnc.w, self.vx + COLS * cell),
+                min(self.vnc.h, self.vy + ROWS * cell))
+
+    def overlay(self, cells, fb, exact):
+        """Draw the words that were read over the picture."""
+        np, cell = self.vnc.np, self.cell()
+        words = []
+        guessed = [w for w in self.reader.current(fb)
+                   if not any(w[0] < e[2] and e[0] < w[2] and w[1] < e[3] and e[1] < w[3]
+                              for e in exact)]
+        for x0, y0, x1, y1, text, px in exact + guessed:
+            row = ((y0 + y1) // 2 - self.vy) // cell
+            if 0 <= row < ROWS and x1 > self.vx and x0 < self.vx + COLS * cell:
+                words.append((row, (x0 - self.vx) / cell, x0, y0, x1, y1, text, px))
+        sure = {id(w[5]) for w in exact}
+        words.sort(key=lambda w: w[:2])
+        end_row, end, placed = -1, 0, []
+        for row, col, x0, y0, x1, y1, text, px in words:
+            if row != end_row:
+                end_row, end, line = row, 0, y0 + y1
+            if abs(y0 + y1 - line) > 12:       # two lines of text in one row
+                continue
+            # Text wider than its place pushes the next word along, but not far
+            start = max(round(col), end)
+            if start - col > 3 or start >= COLS:
+                continue
+            flat = px.reshape(-1, 3)
+            packed = flat[:, 0].astype(int) << 16 | flat[:, 1].astype(int) << 8 | flat[:, 2]
+            values, counts = np.unique(packed, return_counts=True)
+            back = int(packed[0] if id(px) in sure else values[counts.argmax()])
+            back = np.array([back >> 16, back >> 8 & 255, back & 255], np.float32)
+            far = flat[np.abs(flat.astype(np.float32) - back).sum(1).argmax()]
+            rev = int(back @ np.array([0.30, 0.55, 0.15]) > 90)
+            colour = self.picture.nearest(back if rev else far)
+            if not rev and colour in (DGREY, BLUE, BROWN):
+                colour = LBLUE if colour == BLUE else GREY      # too dark to read
+            # Take the word out of the picture, with a little margin
+            fill = (0x20, rev, colour) if rev else SPACE
+            for r in range(max(0, (y0 - self.vy) // cell),
+                           min(ROWS - 1, (y1 - 1 - self.vy) // cell) + 1):
+                for c in range(max(0, (x0 - 2 - self.vx) // cell),
+                               min(COLS - 1, (x1 + 1 - self.vx) // cell) + 1):
+                    cells[r][c] = fill
+            codes = petscii(text)
+            if col < 0:                        # cut off by the left edge
+                codes = codes[round(-col * len(codes) / max(1, (x1 - x0) / cell)):]
+            placed.append((row, start, [(code, rev, colour) for code in codes]))
+            end = start + len(codes) + 1
+        for row, start, codes in placed:
+            for i, code in enumerate(codes[:COLS - start]):
+                cells[row][start + i] = code
+
+    def status(self):
+        left = "TYPING" if self.typing else "DRAG" if self.held else "MOUSE"
+        colour = YELLOW if self.typing else LRED if self.held else LGREEN
+        hint = "\u2190 mouse  F2 esc  F4 tab" if self.typing else "\u2190 type  O menu  ? help"
+        if self.quitting:
+            left, hint, colour = "Hang up? Y/N", "", LRED
+        self.screen.text(STATUS_ROW, 0, f" {left}  {hint}".ljust(33) + f"{self.cell():>2}px  "[:6],
+                         colour, 1)
+
+    def draw(self):
+        screen = self.screen
+        now = time.monotonic()
+        fb, serial, damage = self.vnc.snapshot()
+        if self.typing and now - self.typed < 0.6:
+            # Keep the place being typed at in view: small changes just after a key
+            small = [d for d in damage if d[2] <= 64 and d[3] <= 40]
+            if small:
+                x, y, w, h = small[-1]
+                self.follow(x + w // 2, y + h // 2)
+        view = (serial, self.vx, self.vy, self.zoom)
+        if self.help:
+            screen.blank()
+            colour = WHITE
+            for r, line in enumerate(HELP):
+                colour = YELLOW if line.startswith("\x01") else LGREY
+                screen.text(r, 0, line.strip("\x01\x02"), colour)
+            self.drawn = None
+            return STATUS_ROW, 0
+        if self.text and view != self.read and self.changed_view(view, now):
+            self.reader.submit(fb, self.box(), self.terminal.read(fb, self.box()))
+            self.read = view
+        state = (view, self.reader.version)
+        if state != self.drawn:
+            self.drawn = state
+            self.base = self.picture.cells(self.crop(fb))
+            if self.text:
+                self.overlay(self.base, fb, self.terminal.read(fb, self.box()))
+        screen.want = [list(row) for row in self.base] + [screen.want[STATUS_ROW]]
+        self.status()
+        cell = self.cell()
+        row = max(0, min(ROWS - 1, (self.y - self.vy) // cell))
+        col = max(0, min(COLS - 1, (self.x - self.vx) // cell))
+        inside = (0 <= self.x - self.vx < COLS * cell and 0 <= self.y - self.vy < ROWS * cell)
+        if inside:
+            screen.want[row][col] = (0x2B, 1, LRED if self.held else YELLOW)
+        return row, col
+
+    def changed_view(self, view, now):
+        """True once the view has been still for a moment, or for 2 s at most."""
+        if view != getattr(self, "last_view", None):
+            if not self.changed:
+                self.changed = now
+            self.last_view, self.still = view, now
+        if now - self.still < 0.12 and now - self.changed < 2:
+            return False
+        self.changed = 0.0
+        return True
+
+    def run(self, idle):
+        last = time.monotonic()
+        self.move(0, 0)
+        self.set_zoom(self.zoom)
+        try:
+            while not self.vnc.dead:
+                park = self.draw()
+                self.screen.flush(park)
+                for b in self.keys.read(0.04 if self.screen.pending() else 0.08):
+                    last = time.monotonic()
+                    if not self.key(b):
+                        return
+                if idle and time.monotonic() - last > idle:
+                    return
+        finally:
+            if not self.vnc.dead:
+                self.vnc.pointer(self.x, self.y, 0)    # never leave a button down
+
+
+def login(keys, password):
+    """Ask for the password. Upper and lower case count as the same."""
+    write_all(bytes([0x0E, 0x08, CLR, COLOUR_CODES[LGREEN]] + petscii("C64 telnet desktop") + [CR, CR]))
+    for _ in range(3):
+        write_all(bytes([COLOUR_CODES[WHITE]] + petscii("Password: ")))
+        typed, deadline = "", time.monotonic() + 60
+        while True:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                return False
+            done = False
+            for b in keys.read(left):
+                if b in (CR, 0x8D):
+                    done = True
+                    break
+                if b in (0x14, 0x08, 0x7F):
+                    if typed:
+                        typed = typed[:-1]
+                        write_all(bytes([LEFT, 0x20, LEFT]))
+                elif letter(b) or 0x20 <= b < 0x40:
+                    if len(typed) < 20:
+                        typed += letter(b).lower() or chr(b)
+                        write_all(b"*")
+            if done:
+                break
+        write_all(bytes([CR]))
+        if hmac.compare_digest(typed.encode(), password.lower().encode()):
+            return True
+        time.sleep(2)
+        write_all(bytes([COLOUR_CODES[LRED]] + petscii("That is not right.") + [CR]))
+    return False
+
+
+def main():
+    password = os.environ["DESKTOP_PASSWORD"]
+    who = os.environ.get("NCAT_REMOTE_ADDR", "?")
+    say = lambda what: print(time.strftime("%F %T"), who, what, file=sys.stderr, flush=True)
+    keys = Keys()
+    try:
+        if not login(keys, password):
+            say("login failed")
+            return
+        say("logged in")
+        write_all(bytes([CR] + petscii("Starting...")))
+        vnc = Vnc(os.environ.get("VNC_HOST", "127.0.0.1"), int(os.environ.get("VNC_PORT", 5900)), password)
+        vnc.ready.wait(10)
+        screen = Screen(max(200, int(os.environ.get("BYTES_PER_SEC", 2500))))
+        Session(vnc, screen, keys).run(60 * int(os.environ.get("IDLE_MINUTES", 30)))
+        write_all(bytes([0x09, RVS_OFF, CLR, COLOUR_CODES[WHITE]] + petscii("Goodbye!") + [CR]))
+        say("left")
+    except (Hangup, BrokenPipeError, ConnectionResetError):
+        say("hung up")
+    except OSError as e:
+        say(f"no desktop: {e}")
+        write_all(bytes([CR] + petscii("The desktop is not answering.") + [CR]))
+
+
+if __name__ == "__main__":
+    main()
+    os._exit(0)                                # without waiting for the threads

@@ -108,6 +108,7 @@ Exports are slow at real C64 speed: a few minutes for a document, and about ten 
 
 - [comix64](tools/comix64/README.md): a small Unix-like environment in BASIC that keeps its files on its boot floppy. `./build.sh` puts its disk in `tools/build/comix64/`, and rebuilding keeps your files on it.
 - [NodeMixaholic BBS](tools/FOR-MODERN-PCS/bbs): a telnet bulletin board for macOS and Linux, with C64 BASIC door games. It runs on a modern computer, not on a C64.
+- [Telnet Desktop](tools/FOR-MODERN-PCS/desktop/README.md): a Linux desktop in a container that you see and control from a C64 Ultimate over telnet. The container runs on a modern computer.
 
 ## Testing
 
