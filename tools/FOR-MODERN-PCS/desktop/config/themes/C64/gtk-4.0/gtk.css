@@ -1,0 +1,50 @@
+/* The C64 theme for GTK 4 programs, in practice GNOME Web. See ../gtk-3.0/gtk.css. */
+* {
+  background: none;
+  font-family: Terminus;
+  font-size: 16px;
+  color: inherit;
+  border: 0 solid transparent;
+  border-spacing: 0;
+  box-shadow: none;
+  outline: 0 none transparent;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  -gtk-icon-style: symbolic;
+  -gtk-icon-size: 16px;
+}
+window, .background, toolbarview, statuspage, preferencespage { background-color: #000000; color: #ffffff; }
+/* GNOME Web's window is at least 360x200; keep its contents to one C64 screen */
+window:not(.maximized) { padding: 0 48px 24px 0; }
+
+headerbar, .toolbar, tabbar, actionbar, searchbar > revealer > box, toolbarview > .top-bar, toolbarview > .bottom-bar {
+  background-color: #9f9f9f; color: #000000; }
+headerbar { min-height: 16px; }
+button { background-color: #67b6bd; color: #000000; padding: 0 4px; min-height: 16px; min-width: 16px; }
+headerbar button, tabbar button, .toolbar button, .top-bar button, .bottom-bar button { background-color: #9f9f9f; }
+entry, .url_entry { background-color: #ffffff; color: #000000; caret-color: #0000ff; min-height: 16px; padding: 0 4px; }
+entry button, entry image, .url_entry button, .url_entry image { background-color: #ffffff; color: #0000ff; }
+popover > contents { background-color: #9f9f9f; color: #000000; }
+popover accelerator, popover .accelerator { font-size: 1px; opacity: 0; }   /* too wide for the screen */
+popover.menu, menubutton > popover { padding-right: 160px; }   /* moves the menu left, into view */
+popover image { color: #000000; }
+popover modelbutton, popover row, popover label { min-height: 16px; }
+popover modelbutton { padding: 0 8px; }
+popover button { background-color: #9f9f9f; }
+dialog, sheet, floating-sheet > sheet, bottom-sheet > sheet { background-color: #505050; color: #ffffff; padding: 8px; }
+row { min-height: 16px; padding: 0 4px; }
+switch { background-color: #787878; min-width: 32px; min-height: 16px; }
+switch:checked { background-color: #55a049; }
+switch > slider { background-color: #ffffff; min-width: 16px; min-height: 16px; }
+check, radio { background-color: #787878; min-width: 12px; min-height: 12px; }
+check:checked, radio:checked { background-color: #bfce72; }
+scrollbar { background-color: #505050; }
+scrollbar slider { background-color: #9f9f9f; min-width: 8px; min-height: 24px; }
+scrollbar.horizontal slider { min-width: 24px; min-height: 8px; }
+progressbar progress { background-color: #55a049; min-height: 2px; }
+.heading, .title-1, .title-2, .title-3, .title-4 { font-weight: bold; }
+button:hover, button:active, button:checked, row:hover, row:selected, modelbutton:hover, modelbutton:selected,
+text > selection, tab:selected { background-color: #bfce72; color: #000000; }
+*:disabled { color: #505050; }

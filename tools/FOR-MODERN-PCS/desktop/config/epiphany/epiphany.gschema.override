@@ -1,0 +1,18 @@
+[org.gnome.Epiphany]
+ask-for-default=false
+homepage-url='https://lite.duckduckgo.com/lite/'
+default-search-engine='DuckDuckGo'
+search-engine-providers=[{'name': <'DuckDuckGo'>, 'url': <'https://lite.duckduckgo.com/lite/?q=%s'>, 'bang': <'!ddg'>}, {'name': <'Google'>, 'url': <'https://www.google.com/search?q=%s'>, 'bang': <'!g'>}]
+
+[org.gnome.Epiphany.state]
+window-size=(312, 176)
+
+[org.gnome.Epiphany.web]
+enable-user-css=true
+enable-user-js=true
+use-gnome-fonts=false
+sans-serif-font='C64 Web 8'
+serif-font='C64 Web 8'
+monospace-font='C64 Web 8'
+hardware-acceleration-policy='never'
+enable-spell-checking=false

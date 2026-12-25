@@ -886,7 +886,16 @@ class Session:
             back = np.array([back >> 16, back >> 8 & 255, back & 255], np.float32)
             far = flat[np.abs(flat.astype(np.float32) - back).sum(1).argmax()]
             if i < len(exact):                 # leave lines and bars at the edges alone
-                ink = (np.abs(px.astype(np.float32) - far) < 8).all(2)
+                # a word can have several colours, such as (link), but a letter has one
+                ink = np.zeros(px.shape[:2], bool)
+                for x in range(0, x1 - x0, 8):
+                    part = px[:, x:x + 8].astype(np.float32)
+                    away = np.abs(part - back).sum(2)
+                    if y1 - y0 > 8:
+                        away[0] = away[15:] = 0
+                    if away.max() > 0:
+                        own = part.reshape(-1, 3)[away.argmax()]
+                        ink[:, x:x + 8] = (np.abs(part - own) < 8).all(2)
                 if y1 - y0 > 8:
                     ink[0] = ink[15:] = False
                 clean[y0:y1, x0:x1][ink] = back

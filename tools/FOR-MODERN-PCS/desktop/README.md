@@ -19,7 +19,7 @@ The first start builds the image (a few minutes) and writes `config.env` with a 
 
 On the C64, run UltimateTerm, choose MANUAL ENTRY, and enter your computer's IP address and port `6464`. Log in with the password; capitals and small letters count as the same.
 
-Other commands: `stop`, `rebuild`, `logs`, `password`. Files in `/home/c64` are kept in the `c64-desktop-home` volume. After changing or updating the files here, use `rebuild`.
+Other commands: `stop`, `rebuild`, `logs`, `password`. Files in `/home/c64` are kept in the `c64-desktop-home` volume. `start` rebuilds the image by itself when the settings or the files here have changed.
 
 If `ufw` or another firewall is on, allow TCP port 6464 from your network.
 
@@ -81,9 +81,21 @@ If the part in view is empty, the status bar says so.
 
 A C64 character is 8x8 pixels in one colour on black, so the desktop is made to fit that. Windows, bars and text sit on its grid, the theme uses only the C64's own colours, and bars are solid with black text.
 
-Text is not shown as a picture. The desktop uses two bitmap fonts, 8x8 in the terminal and Terminus 8x16 elsewhere, whose letters `c64desk.py` recognises exactly and draws as C64 characters. Text in other fonts (large headings, Firefox) is read with OCR, which makes mistakes, and pictures become blocks. `T` turns the text off if it is in the way.
+Text is not shown as a picture. The desktop uses two bitmap fonts, 8x8 in the terminal and Terminus 8x16 elsewhere, whose letters `c64desk.py` recognises exactly and draws as C64 characters. Text in other fonts (Firefox, pictures) is read with OCR, which makes mistakes, and pictures become blocks. `T` turns the text off if it is in the way.
 
 A few characters have no PETSCII form: `{ }` are drawn as `( )`, `~` as `-`, a backquote as `'`, and `\` as `£`.
+
+## GNOME Web
+
+Set `BROWSER=epiphany-browser` in `config.env` and run `./desktop.sh start`. It handles modern sites, and it is fitted to the C64:
+
+- Web pages use the C64-like 8x8 font of the terminal in one size, on black, so their text is read exactly. Curly quotes, dashes and accented letters become the nearest plain character. Text in other alphabets, such as Cyrillic or Arabic, can't be shown.
+- Headings are yellow, links and buttons cyan. Buttons that have only an icon show their name.
+- The window is one C64 screen, and the toolbar has letters for icons: `<` `>` back and forward, `+` add a bookmark, `Bm` bookmarks, `Rd` reader mode, `=` menu, and the number of tabs.
+
+In typing mode, `C=` and `L` goes to the address bar; type an address or something to search for. Scroll with `U` and `N` in mouse mode, with the pointer on the page. `Rd` helps on pages with a cluttered layout. Pictures are still coarse blocks.
+
+It needs roughly 250 to 400 MB of memory for a simple page. Its own sandbox does not work inside the container, so avoid sites you don't trust. The look of pages is set in `config/epiphany/user-stylesheet.css` and `user-javascript.js`.
 
 ## Sound
 
@@ -120,7 +132,7 @@ Edit `config.env`, then run `./desktop.sh start`.
 | `GEOMETRY` | 624x384 | desktop size. This one is exactly four C64 screens; larger ones need more zooming |
 | `BYTES_PER_SEC` | 2500 | drawing speed. Lower it if the C64 lags behind your keys; raise it if you run the C64 in turbo mode |
 | `IDLE_MINUTES` | 30 | hang up after this long without a key; 0 is never |
-| `BROWSER` | netsurf-gtk | or `firefox-esr`, which is much heavier, wider than the screen and harder to read |
+| `BROWSER` | netsurf-gtk | or `epiphany-browser` (GNOME Web) for modern sites, see below; or `firefox-esr`, which is much heavier, wider than the screen and harder to read |
 | `EXTRA_PACKAGES` | none | more Debian packages to install |
 | `SOUND` | on | `off` starts without sound; `P` still switches it on |
 | `C64_ADDRESS` | none | the C64's IP address, for sound |

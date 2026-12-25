@@ -21,7 +21,7 @@ VNC_PORT=5964               # VNC, on this computer only (127.0.0.1)
 GEOMETRY=624x384            # desktop size; 624x384 is four C64 screens
 BYTES_PER_SEC=2500          # drawing speed; lower it if the C64 falls behind
 IDLE_MINUTES=30             # hang up after this long without a key; 0 = never
-BROWSER=netsurf-gtk         # or firefox-esr (heavy)
+BROWSER=netsurf-gtk         # or epiphany-browser (GNOME Web), or firefox-esr (heavy)
 CFG
 fi
 # also adds the setting to a config.env from before it existed
@@ -55,7 +55,9 @@ if [ -z "${ENGINE:-}" ]; then
 fi
 
 # The image remembers the settings it was built with, so "start" sees a change
-OPTIONS="$BROWSER $EXTRA_PACKAGES"
+# in them or in the files here
+FILES=$(find Dockerfile entrypoint.sh ./*.py config -type f | LC_ALL=C sort | xargs cat | cksum)
+OPTIONS="$BROWSER $EXTRA_PACKAGES $FILES"
 build() {
   "$ENGINE" build --build-arg BROWSER="$BROWSER" --build-arg EXTRA_PACKAGES="$EXTRA_PACKAGES" \
     --label "c64desk.options=$OPTIONS" -t "$NAME" .

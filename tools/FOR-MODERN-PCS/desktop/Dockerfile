@@ -1,6 +1,6 @@
 FROM docker.io/library/debian:trixie-slim
 
-# Set BROWSER=firefox-esr for a full (and much heavier) browser.
+# BROWSER is one of netsurf-gtk, epiphany-browser (GNOME Web) or firefox-esr.
 ARG BROWSER=netsurf-gtk
 
 RUN apt-get update \
@@ -23,6 +23,20 @@ ARG EXTRA_PACKAGES=
 RUN [ -z "$EXTRA_PACKAGES" ] || { apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $EXTRA_PACKAGES \
  && rm -rf /var/lib/apt/lists/*; }
+
+# GNOME Web, if it is installed: a font, icons and a style for the C64's screen
+COPY --chmod=755 config/epiphany/ /etc/c64desk/epiphany/
+RUN command -v epiphany-browser >/dev/null || exit 0; set -e; cd /etc/c64desk/epiphany \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-fonttools librsvg2-common \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /etc/gtk-4.0 /etc/c64desk/home/.local/share/epiphany \
+ && cp gtk4-settings.ini /etc/gtk-4.0/settings.ini \
+ && cp fonts.conf /etc/fonts/local.conf \
+ && cp epiphany.gschema.override /usr/share/glib-2.0/schemas/99_c64web.gschema.override \
+ && ln -s "$PWD/user-stylesheet.css" "$PWD/user-javascript.js" /etc/c64desk/home/.local/share/epiphany/ \
+ && python3 webfont.py /usr/share/fonts/c64web /usr/share/icons/C64 \
+ && chmod -R a+rX /usr/share/fonts/c64web /usr/share/icons/C64 && fc-cache -f
 
 COPY --chmod=755 config/openbox/ /etc/xdg/openbox/
 COPY --chmod=755 config/tint2rc config/Xresources /etc/c64desk/

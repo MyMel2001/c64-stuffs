@@ -35,6 +35,7 @@ xrdb -merge /etc/c64desk/Xresources
 (
   unset DESKTOP_PASSWORD C64_PASSWORD
   export GTK_THEME=C64 GTK_OVERLAY_SCROLLING=0 NO_AT_BRIDGE=1
+  export ADW_DEBUG_COLOR_SCHEME=prefer-dark GTK_A11Y=none   # GNOME Web: ask sites for dark pages
   # Firefox: a container without capabilities cannot make the namespaces that its
   # sandbox wants, and tabs crash. The rest of the sandbox (seccomp) stays on.
   export MOZ_ASSUME_USER_NS=0
