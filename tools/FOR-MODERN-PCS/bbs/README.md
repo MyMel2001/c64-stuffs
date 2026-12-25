@@ -135,7 +135,10 @@ The three text files support these placeholders, which are replaced when the fil
 
 Edit `login-screen.txt`, `welcome.txt`, and `goodbye.txt` in any text editor. Keep lines under 80 characters so they fit on a standard terminal.
 
-**PETSCII art:** put a `.seq` sequence file next to a screen (`login-screen.seq`, `welcome.seq`, `goodbye.seq`) and it is shown instead of the `.txt` version. `.seq` files are sent byte-for-byte, so they are meant for PETSCII terminals (CCGMS, Novaterm and the like); placeholders are not replaced in them. Delete the `.seq` to go back to the `.txt` screen.
+**PETSCII art:** put a `.seq` sequence file next to a screen (`login-screen.seq`, `welcome.seq`, `goodbye.seq`) and it is shown instead of the `.txt` version. Placeholders are not replaced in `.seq` files. Delete the `.seq` to go back to the `.txt` screen. With a `.seq` present, the whole session is converted to PETSCII for a 40x25 screen, and `PETSCII_TERM` in `config.env` says which kind of terminal you have:
+
+- `ultimateterm` (default): UltimateTerm on the C64 Ultimate. The BBS's telnet handshake puts it in an ANSI mode that locks the lower/upper charset, runs every byte through an ASCII to PETSCII table and understands almost no ANSI. So the text uses the lower/upper charset, every byte is sent as the byte that the table turns back into the PETSCII you want, and after the art the charset, reverse video and colour are reset so the following text is not garbled. `PETSCII_CASE` is not used.
+- `raw`: for terminals that show PETSCII as it comes (CCGMS, Novaterm and the like). `.seq` bytes are sent unchanged, and the charset is restored after the art.
 
 ## The comix64 Shell
 

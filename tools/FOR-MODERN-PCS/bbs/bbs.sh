@@ -59,6 +59,16 @@ show_file() {
   done < "$DIR/$1.txt"
 }
 
+# Ask the client for character-at-a-time mode: WILL SGA, WILL ECHO, DO SGA. The
+# connection start did that already. UltimateTerm only looks for telnet commands at
+# the start of what it receives, and reads the next two bytes from the following
+# packet, so a command that shares a packet with screen data makes it print
+# "Unknown IAC Verb" and eat the data; with it, don't send them again.
+char_mode() {
+  [ "$PETSCII" = 1 ] && [ "${PETSCII_TERM:-}" = ultimateterm ] && return 0
+  printf '\377\373\003\377\373\001\377\375\003' >&4
+}
+
 # Read one caller line into REPLY_LINE. xfer.pl accepts CR, LF, CR LF or CR NUL,
 # removes telnet commands and control bytes, and notes whether telnet was seen.
 SAW_CR=0
@@ -142,7 +152,8 @@ COOLDOWN_MAX=45
 IDLE_TIMEOUT=900              # disconnect after this many idle seconds
 BASIC_MAX_STEPS=2000000       # sandbox: statements allowed per run
 BASIC_MAX_OUTPUT=200000       # sandbox: bytes of output allowed per run
-PETSCII_CASE=upper            # upper = capitals only, matches PETSCII art; mixed = lower+upper charset
+PETSCII_TERM=ultimateterm     # C64 terminal used with .seq art: ultimateterm (UltimateTerm on the C64 Ultimate) or raw (CCGMS, Novaterm)
+PETSCII_CASE=upper            # raw only: upper = capitals only, matches PETSCII art; mixed = lower+upper charset
 FILES_ENABLED=1               # 0 turns file sharing off completely
 UPLOADS_DIR="uploads"         # relative to the BBS folder, or an absolute path
 MAX_UPLOAD_KB=512             # largest file a user may share, in kilobytes
@@ -624,8 +635,7 @@ web_run() {
   log_event "WEB $USER_NAME $url"
   q=$(printf '%q' "$url")
 
-  # Ask the client for character-at-a-time mode: WILL SGA, WILL ECHO, DO SGA
-  printf '\377\373\003\377\373\001\377\375\003' >&4
+  char_mode
 
   # PETSCII terminals are 40x25, or 40x24 when the client's status bar is on
   # (SyncTerm). Give w3m a 40x23 pty: two rows spare, so the last visible row is
@@ -749,8 +759,7 @@ comix_shell() {
   local rc rows=24 cols=80
   [ "$PETSCII" = 1 ] && { rows=23; cols=40; }
   log_event "SHELL $USER_NAME"
-  # Ask the client for character-at-a-time mode: WILL SGA, WILL ECHO, DO SGA
-  printf '\377\373\003\377\373\001\377\375\003' >&4
+  char_mode
   perl "$DIR/xfer.pl" shell "$SAW_CR" env -i PATH="$PATH" PETSCII="$PETSCII" \
     COMIX_MAX_FILE_KB="$COMIX_MAX_FILE_KB" COMIX_ROWS="$rows" COMIX_COLS="$cols" \
     IDLE_TIMEOUT="$IDLE_TIMEOUT" BASIC_MAX_STEPS="$BASIC_MAX_STEPS" BASIC_MAX_OUTPUT="$BASIC_MAX_OUTPUT" \
@@ -907,7 +916,8 @@ case "${1:-start}" in
       exec 4>&1
       export PETSCII=1
       PETSCII_CASE=$( . "$DIR/config.env" 2>/dev/null; echo "${PETSCII_CASE:-upper}" )
-      export PETSCII_CASE
+      PETSCII_TERM=$( . "$DIR/config.env" 2>/dev/null; echo "${PETSCII_TERM:-ultimateterm}" )
+      export PETSCII_CASE PETSCII_TERM
       "$BASH" "$DIR/bbs.sh" session-petscii | BBS_DIR="$DIR" perl "$DIR/xfer.pl" petscii
     else
       session_main

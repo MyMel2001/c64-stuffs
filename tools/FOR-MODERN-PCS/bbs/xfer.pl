@@ -338,6 +338,9 @@ sub recv_ymodem {
 # as PENDING so it starts the next line.
 sub read_line {
   my ($timeout, $skip, $pending, $echo) = @_;
+  # UltimateTerm sends real ASCII (a shifted letter is already a capital); only raw
+  # PETSCII terminals send unshifted letters as 0x41-0x5A
+  my $ut = (($ENV{PETSCII_TERM} || '') eq 'ultimateterm');
   open my $tty, '>&', 3 or exit 1;
   my $say = sub { syswrite($tty, $_[0]) };
   my $line = '';
@@ -347,6 +350,14 @@ sub read_line {
     $pending = 0;
     exit 1 unless defined $b;
     if ($skip) { $skip = 0; next if $b == 10 || $b == 0 }
+    if ($b == 27) {                                         # arrow and other keys: ESC [ A, ESC O A, ...
+      my $n = get_byte(0.2, 1);
+      if (defined $n && ($n == 91 || $n == 79)) {           # not text, so don't let "[A" into the line
+        while (defined(my $f = get_byte(0.2, 1))) { last if $f >= 0x40 && $f <= 0x7e }
+      }
+      elsif (defined $n) { $pending = $n }
+      next;
+    }
     if ($b == 13) {
       my $n = get_byte(0.2, 1);
       if (!defined $n) { $skip_next = 1 }
@@ -357,7 +368,7 @@ sub read_line {
     if ($b == 8 || $b == 127 || $b == 20) {                 # 20 is the C64 DEL key
       if (length $line) { chop $line; $say->("\b \b") if $echo }
     }
-    elsif ($ENV{PETSCII} && $b >= 65  && $b <= 90)  { $b += 32; $line .= chr $b; $say->(chr $b) if $echo }
+    elsif ($ENV{PETSCII} && !$ut && $b >= 65  && $b <= 90)  { $b += 32; $line .= chr $b; $say->(chr $b) if $echo }
     elsif ($ENV{PETSCII} && $b >= 193 && $b <= 218) { $b -= 128; $line .= chr $b; $say->(chr $b) if $echo }
     elsif ($b >= 32 && $b <= 126 && length $line < 2048) {
       $line .= chr $b;
@@ -392,6 +403,7 @@ sub run_keys {
   };
   $SIG{$_} = sub { $on_hangup->(); exit 98 } for qw(HUP TERM INT);
   my $after_cr = $skip;
+  my $ut = (($ENV{PETSCII_TERM} || '') eq 'ultimateterm');
   until (waitpid($pid, 1) == $pid) {           # 1 = WNOHANG
     my $b = get_byte(0.1, 1);
     next unless defined $b;
@@ -404,7 +416,8 @@ sub run_keys {
       %k = (%k, 0xdd => '|', 0x85 => '{', 0x86 => '}', 0x87 => "\e[5~", 0x88 => "\e[6~",
             0x13 => "\e[H", 0xa4 => '_') if $shell_mode;
       if (exists $k{$b})                { syswrite($in, $k{$b}); next }
-      if ($b >= 65  && $b <= 90)        { $b += 32 }
+      # UltimateTerm sends real ASCII (arrows are ESC [ A..D, a capital is a capital)
+      if ($b >= 65  && $b <= 90)        { $b += 32 unless $ut }
       elsif ($b >= 193 && $b <= 218)    { $b -= 128 }
       elsif ($b >= 128)                 { next }
     }
@@ -419,18 +432,63 @@ sub run_keys {
 #  - Letters: in the upper/graphics charset (needed for most PETSCII art) either
 #    case is 0x41-0x5A, so text is all capitals. With PETSCII_CASE=mixed, lowercase
 #    is 0x41-0x5A and uppercase 0xC1-0xDA (and a clear also selects that charset).
+#  - PETSCII_TERM=ultimateterm: see ultimateterm_inverse. The text uses the lower/upper charset.
 #  - A NUL byte means the next byte is already PETSCII (.seq screens): passed as is.
+#    The art may switch the character set (0x0E / 0x8E) or leave reverse video on,
+#    so those bytes are watched, and the wanted state is restored before the next
+#    text, or the letters after the art would come out in the wrong charset.
 #  - ESC[?9001h / ESC[?9001l (sent by bbs.sh around w3m) switch "terminal mode" on
 #    and off. In terminal mode the filter behaves like a VT100: it keeps a model of
 #    the 40x25 screen, and cursor addressing, erases, scroll regions, line and
 #    character insert/delete, index/reverse index and reverse video are translated
 #    (scrolling and inserts are done by redrawing the affected rows). Outside it, CR
 #    is a newline and LF is ignored, as the BBS prints CR LF.
+# UltimateTerm (the terminal of the C64 Ultimate; PETSCII_TERM=ultimateterm): the BBS's
+# telnet handshake puts it in its ANSI mode, where it locks the lower/upper charset and
+# turns every byte it gets from ASCII into PETSCII with a table before printing it, and
+# it understands next to no ANSI (cursor addressing, erases and scroll regions are not
+# handled, and anything unknown prints an error). So the converter does the screen
+# work as for any PETSCII terminal, the text uses the lower/upper charset, and the last
+# step sends each PETSCII byte as the byte that the table turns back into it.
+sub ultimateterm_inverse {
+  my @asc2pet = map { hex } qw(
+    00 01 02 03 04 05 06 07 14 20 0a 11 93 0d 0e 0f
+    10 0b 12 13 08 15 16 17 18 19 1a 1b 1c 1d 1e 1f
+    20 21 22 23 24 25 26 27 28 29 2a 2b 2c 2d 2e 2f
+    30 31 32 33 34 35 36 37 38 39 3a 3b 3c 3d 3e 3f
+    40 c1 c2 c3 c4 c5 c6 c7 c8 c9 ca cb cc cd ce cf
+    d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 da 5b 5c 5d 5e 5f
+    c0 41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f
+    50 51 52 53 54 55 56 57 58 59 5a db dd dc de df
+    80 81 82 83 84 85 86 87 88 89 8a 8b 8c 8d 8e 8f
+    90 91 92 0c 94 95 96 97 98 99 9a 9b 9c 9d 9e 9f
+    a0 a1 a2 a3 a4 a5 a6 a7 a8 a9 aa ab ac ad ae af
+    b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 ba bb bc bd be bf
+    60 61 62 63 64 65 66 67 68 69 6a 6b 6c 6d 6e 6f
+    70 71 72 73 74 75 76 77 78 79 7a 7b 7d 7c 7e 7f
+    e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 ea eb ec ed ee ef
+    f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 fa fb fc fd fe ff
+  );
+  my %eaten = map { $_ => 1 } (0x00, 0x07, 0x0a, 0x1b, 0xff);   # NUL, bell, LF, ESC and IAC never get printed
+  my @inv;
+  for my $b (0 .. 255) {
+    next if $eaten{$b};
+    my $p = $asc2pet[$b];
+    $inv[$p] = $b if !defined $inv[$p] || $b == $p;      # keep the byte itself where it maps to itself
+  }
+  $inv[0xff] = $inv[0xde];                               # pi: 0xff would be telnet's IAC, 0xde draws the same
+  return map { defined $_ ? chr $_ : '' } @inv;
+}
+
 sub run_petscii {
-  my $mixed = (($ENV{PETSCII_CASE} || '') eq 'mixed');
+  my $ut = (($ENV{PETSCII_TERM} || '') eq 'ultimateterm');
+  my @inv = $ut ? ultimateterm_inverse() : ();
+  my $mixed = $ut || (($ENV{PETSCII_CASE} || '') eq 'mixed');
   my ($W, $H) = (40, 25);
   my ($row, $col, $pend) = (0, 0, 0);    # cursor; $pend: wrapped after the last column
   my ($rev, $crev) = (0, 0);             # wanted / actual reverse video
+  my $want = $mixed ? 1 : 0;             # wanted charset: 1 lower/upper, 0 upper/graphics
+  my ($cs, $dirty) = ($want, 0);         # actual charset; $dirty: raw bytes were just sent
   my ($top, $bot) = (0, $H - 1);         # scroll region
   my ($vt, $cr, $saved) = (0, 0, undef);
   my ($st, $seq, $raw) = (0, '', 0);     # st: 0 text, 1 ESC, 2 CSI, 3 ESC ( x, 4 OSC
@@ -483,7 +541,7 @@ sub run_petscii {
   };
   my $clear = sub {
     $blank->($_) for 0 .. $H - 1;
-    $out .= "\x93" . ($mixed ? "\x0e" : '');
+    $out .= "\x93" . ($want ? "\x0e" : "\x8e"); $cs = $want;
     ($row, $col, $pend, $crev) = (0, 0, 0, 0);
     $setrev->($rev);
   };
@@ -569,7 +627,19 @@ sub run_petscii {
     $out = '';
     for my $c (split //, $in) {
       my $b = ord $c;
-      if ($raw) { $out .= $c eq "\xff" ? "\xff\xff" : $c; $raw = 0; next }
+      if ($raw) {
+        $out .= ($c eq "\xff" && !$ut) ? "\xff\xff" : $c; $raw = 0; $dirty = 1;
+        if    ($b == 0x0e) { $cs = 1 }                        # lower/upper charset
+        elsif ($b == 0x8e) { $cs = 0 }                        # upper/graphics charset
+        elsif ($b == 0x12) { $crev = 1 }                      # reverse on
+        elsif ($b == 0x92 || $b == 13 || $b == 0x8d) { $crev = 0 }   # reverse off (CR ends it too)
+        next;
+      }
+      if ($dirty && $b != 0) {           # art is over: put the terminal back as it was
+        $dirty = 0;
+        $out .= "\x9b" if $ut;            # the art's colour must not leak into the text: light grey
+        if ($cs != $want) { $out .= $want ? "\x0e" : "\x8e"; $cs = $want }
+      }
       if ($st == 1) {
         $st = 0;
         if    ($c eq '[') { $st = 2; $seq = '' }
@@ -611,6 +681,7 @@ sub run_petscii {
       elsif ($b == 9)    { $put->(' ') for 1 .. (8 - $col % 8) }
       elsif ($b >= 32 && $b < 127) { $put->($c) }
     }
+    $out =~ s/([\x00-\xff])/$inv[ord $1]/g if $ut;
     my $off = 0;
     while ($off < length $out) {
       my $w = syswrite(STDOUT, $out, length($out) - $off, $off);
