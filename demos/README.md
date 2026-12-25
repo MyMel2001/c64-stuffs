@@ -13,6 +13,10 @@ The twenty used to be BASIC programs. BASIC runs at a few hundred statements a s
 
 Needs `xa` and `c1541` (from VICE); `petcat` is only used for Still Alive. Each demo folder also has its own `build-and-run.sh`, which builds it and starts `x64sc`.
 
+## PAL and NTSC
+
+The demos are timed for a PAL machine (312 lines of 63 cycles). The ones with raster bars in the border (the picture demos with a bar kernel, like tube-ride, outrun and star-drive) use a cycle exact stable raster. On an NTSC machine (263 lines of 65 cycles) they run, but the bars and the picture edges are skewed, because the kernel is written for 63 cycle lines. If your C64 Ultimate is set to NTSC, switch its video mode to PAL for the best picture.
+
 ## The twenty real time demos
 
 Hand written in machine code (the effects are in [`../engine/asm/d_*.s`](../engine/asm), the tables are made by [`../engine/py/demoold.py`](../engine/py/demoold.py)).
