@@ -18,16 +18,25 @@ if [ ! -f config.env ]; then
 DESKTOP_PASSWORD=${pw:0:8}   # for telnet and VNC, 8 characters at most
 PORT=6464                   # telnet port the C64 connects to
 VNC_PORT=5964               # VNC, on this computer only (127.0.0.1)
-GEOMETRY=624x384            # desktop size; 624x384 fits the C64's screen exactly
+GEOMETRY=624x384            # desktop size; 624x384 is four C64 screens
 BYTES_PER_SEC=2500          # drawing speed; lower it if the C64 falls behind
 IDLE_MINUTES=30             # hang up after this long without a key; 0 = never
-BROWSER=netsurf-gtk         # or firefox-esr (heavy). Run "rebuild" after changing it
+BROWSER=netsurf-gtk         # or firefox-esr (heavy)
 CFG
 fi
+# also adds the setting to a config.env from before it existed
+grep -q '^EXTRA_PACKAGES=' config.env || cat >> config.env <<'CFG'
+EXTRA_PACKAGES=""           # more Debian packages, with spaces between: "nano htop gimp"
+CFG
 . ./config.env
 if ! [[ $DESKTOP_PASSWORD =~ ^[A-Za-z0-9]{6,8}$ ]]; then
   echo "DESKTOP_PASSWORD in config.env must be 6 to 8 letters and digits" >&2; exit 1
 fi
+for package in $EXTRA_PACKAGES; do
+  if ! [[ $package =~ ^[a-z0-9][a-z0-9+.-]+$ ]]; then
+    echo "EXTRA_PACKAGES in config.env: '$package' is not a package name" >&2; exit 1
+  fi
+done
 
 # Docker if this user can use it, otherwise Podman. Set ENGINE to choose.
 if [ -z "${ENGINE:-}" ]; then
@@ -37,10 +46,18 @@ if [ -z "${ENGINE:-}" ]; then
   fi
 fi
 
-build() { "$ENGINE" build --build-arg BROWSER="$BROWSER" -t "$NAME" .; }
+# The image remembers the settings it was built with, so "start" sees a change
+OPTIONS="$BROWSER $EXTRA_PACKAGES"
+build() {
+  "$ENGINE" build --build-arg BROWSER="$BROWSER" --build-arg EXTRA_PACKAGES="$EXTRA_PACKAGES" \
+    --label "c64desk.options=$OPTIONS" -t "$NAME" .
+}
+built_with() {
+  "$ENGINE" image inspect --format '{{ index .Config.Labels "c64desk.options" }}' "$NAME" 2>/dev/null
+}
 stop() { "$ENGINE" rm -f "$NAME" >/dev/null 2>&1 || true; }
 start() {
-  "$ENGINE" image inspect "$NAME" >/dev/null 2>&1 || build
+  [ "$(built_with)" = "$OPTIONS" ] || build
   stop
   export DESKTOP_PASSWORD                      # passed by name, to keep it out of "ps"
   "$ENGINE" run -d --name "$NAME" --hostname c64 --restart unless-stopped \

@@ -19,7 +19,7 @@ The first start builds the image (a few minutes) and writes `config.env` with a 
 
 On the C64, run UltimateTerm, choose MANUAL ENTRY, and enter your computer's IP address and port `6464`. Log in with the password; capitals and small letters count as the same.
 
-Other commands: `stop`, `rebuild`, `logs`, `password`. Files in `/home/c64` are kept in the `c64-desktop-home` volume. After changing any file here, or `BROWSER`, use `rebuild`.
+Other commands: `stop`, `rebuild`, `logs`, `password`. Files in `/home/c64` are kept in the `c64-desktop-home` volume. After changing or updating the files here, use `rebuild`.
 
 If `ufw` or another firewall is on, allow TCP port 6464 from your network.
 
@@ -64,17 +64,25 @@ Keys go to the program. The C64 has no key for some characters:
 
 UltimateTerm keeps F1, F3, F5, F6 and F7 for itself: F7 disconnects. Don't press F6, which switches its character set; if the screen is garbled, press F6 again and then F in mouse mode.
 
-## Zoom and text
+## Screen and zoom
 
-The number in the status bar is how many desktop pixels one character covers.
+Programs open at the size of one C64 screen, so you normally see one program at a time without any scaling. In mouse mode, `O` opens the programs menu, `V` goes to the next window, `G` makes a window as large as the whole desktop (and back), and `B` or a click on the `x` closes it.
 
-- **16px** (the start) shows the whole desktop. Good for finding things, but where two lines of small text fall in one row, only one is shown.
-- **8px** shows a quarter of it. Use this for reading and working. The view follows the pointer, and what you type. If the part in view is empty, the status bar says so.
-- **4px** shows small details.
+The number in the status bar is how many desktop pixels one character covers:
 
-The terminal's font is 8x8 pixels, like the C64's own, so `c64desk.py` recognises its characters exactly. All other text is read with OCR (Tesseract), which makes mistakes with small or odd text. `T` turns the text off if it is in the way. A few characters have no PETSCII form: `{ }` are drawn as `( )`, `~` as `-`, a backquote as `'`, and `\` as `£`.
+- **8px** (the start): one to one. The view moves when the pointer or what you type leaves it.
+- **16px**: the whole desktop, which is four screens, with the taskbar at the bottom. For finding things rather than reading: where two lines of text share a row, only one is shown.
+- **4px**: a close look at small pictures.
 
-Each character has one colour on black, so black backgrounds look best. The programs use a black theme for that reason.
+If the part in view is empty, the status bar says so.
+
+## How it stays readable
+
+A C64 character is 8x8 pixels in one colour on black, so the desktop is made to fit that. Windows, bars and text sit on its grid, the theme uses only the C64's own colours, and bars are solid with black text.
+
+Text is not shown as a picture. The desktop uses two bitmap fonts, 8x8 in the terminal and Terminus 8x16 elsewhere, whose letters `c64desk.py` recognises exactly and draws as C64 characters. Text in other fonts (large headings, Firefox) is read with OCR, which makes mistakes, and pictures become blocks. `T` turns the text off if it is in the way.
+
+A few characters have no PETSCII form: `{ }` are drawn as `( )`, `~` as `-`, a backquote as `'`, and `\` as `£`.
 
 ## Settings
 
@@ -85,10 +93,23 @@ Edit `config.env`, then run `./desktop.sh start`.
 | `DESKTOP_PASSWORD` | random | 6 to 8 letters and digits, for telnet and VNC |
 | `PORT` | 6464 | telnet port |
 | `VNC_PORT` | 5964 | VNC, on this computer only |
-| `GEOMETRY` | 624x384 | desktop size. This one fits the C64 exactly; larger ones need more zooming |
+| `GEOMETRY` | 624x384 | desktop size. This one is exactly four C64 screens; larger ones need more zooming |
 | `BYTES_PER_SEC` | 2500 | drawing speed. Lower it if the C64 lags behind your keys; raise it if you run the C64 in turbo mode |
 | `IDLE_MINUTES` | 30 | hang up after this long without a key; 0 is never |
-| `BROWSER` | netsurf-gtk | or `firefox-esr`, which is much heavier |
+| `BROWSER` | netsurf-gtk | or `firefox-esr`, which is much heavier, wider than the screen and harder to read |
+| `EXTRA_PACKAGES` | none | more Debian packages to install |
+
+### More programs
+
+Put the names of [Debian packages](https://packages.debian.org/trixie/) between the quotes, with spaces, and run `start` again:
+
+```
+EXTRA_PACKAGES="nano htop"
+```
+
+The image is then rebuilt with them. If a name is wrong, the build stops with apt's error and a desktop that is already running keeps running. Start the programs by typing their name in the terminal; add `&` for ones with a window, as in `gimp &`. Terminal programs look best, as they use a font that is read exactly.
+
+Packages have to be listed here because there is no root access inside the desktop, so `apt install` does not work there.
 
 Set `ENGINE=docker` or `ENGINE=podman` in front of the command to choose one; otherwise Docker is used if you have access to it.
 

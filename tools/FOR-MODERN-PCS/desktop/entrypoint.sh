@@ -21,6 +21,7 @@ until xset q >/dev/null 2>&1; do
   sleep 0.1
 done
 xset s off
+cp -Rn /etc/c64desk/home/. "$HOME/" || true          # first run: settings that fit the C64
 xsetroot -solid black
 xrdb -merge /etc/c64desk/Xresources
 

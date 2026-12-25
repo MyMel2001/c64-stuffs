@@ -1,0 +1,14 @@
+toolbar_items:back/url_bar
+font_sans:Terminus
+font_serif:Terminus
+font_mono:Terminus
+font_cursive:Terminus
+font_fantasy:Terminus
+font_size:120
+font_min_size:120
+show_single_tab:0
+window_x:0
+window_y:0
+window_width:312
+window_height:176
+enable_javascript:1

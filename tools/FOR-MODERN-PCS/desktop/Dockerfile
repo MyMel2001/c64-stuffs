@@ -8,7 +8,8 @@ RUN apt-get update \
       ca-certificates tini ncat \
       tigervnc-standalone-server tigervnc-tools \
       openbox tint2 dbus-x11 xterm x11-xserver-utils \
-      pcmanfm mousepad galculator fonts-dejavu-core \
+      pcmanfm mousepad bc libglib2.0-bin \
+      fonts-dejavu-core fonts-terminus-otb xfonts-terminus \
       python3 python3-numpy python3-pil python3-pycryptodome \
       python3-tesserocr tesseract-ocr-eng xfonts-base \
       "$BROWSER" \
@@ -16,9 +17,20 @@ RUN apt-get update \
  && ln -s "$(command -v "${BROWSER%-gtk}" || command -v "$BROWSER")" /usr/local/bin/c64-browser \
  && useradd -m -s /bin/bash c64
 
+# EXTRA_PACKAGES from config.env, in a step of its own so changing it is quick
+ARG EXTRA_PACKAGES=
+RUN [ -z "$EXTRA_PACKAGES" ] || { apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $EXTRA_PACKAGES \
+ && rm -rf /var/lib/apt/lists/*; }
+
 COPY --chmod=755 config/openbox/ /etc/xdg/openbox/
 COPY --chmod=755 config/tint2rc config/Xresources /etc/c64desk/
+COPY --chmod=755 config/gtk-settings.ini /etc/gtk-3.0/settings.ini
 COPY --chmod=755 config/themes/ /usr/share/themes/
+COPY --chmod=755 config/home/ /etc/c64desk/home/
+COPY --chmod=755 config/mousepad.gschema.override /usr/share/glib-2.0/schemas/99_c64.gschema.override
+COPY --chmod=755 config/titlebuttons.py /opt/c64desk/
+RUN glib-compile-schemas /usr/share/glib-2.0/schemas && python3 /opt/c64desk/titlebuttons.py
 COPY --chmod=755 c64desk.py entrypoint.sh /opt/c64desk/
 
 USER c64

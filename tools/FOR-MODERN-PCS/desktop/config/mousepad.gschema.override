@@ -1,0 +1,8 @@
+[org.xfce.mousepad.preferences.view]
+use-default-monospace-font=false
+font-name='Terminus 12'
+word-wrap=true
+
+[org.xfce.mousepad.preferences.window]
+statusbar-visible=false
+toolbar-visible=false

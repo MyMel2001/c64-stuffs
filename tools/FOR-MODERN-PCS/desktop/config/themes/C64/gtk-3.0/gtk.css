@@ -1,42 +1,51 @@
-/* White on plain black: the greys of other themes become chequered noise on a C64.
+/* A theme for the C64's screen. Everything is a solid C64 colour with black text,
+   or white text on black, and there are no lines, shades or rounded corners:
+   they do not survive as 8x8 characters. The font is 8 pixels wide, like the C64's.
    It stands alone, because Adwaita's more specific rules would win over these. */
 * {
   background-color: #000000;
   color: #ffffff;
-  border: 0 solid #8888ff;
+  border: 0 solid #000000;
   -gtk-icon-style: symbolic;
 }
-*:disabled { color: #999999; }
-label, image, cellview { background-color: transparent; }
+*:disabled { color: #787878; }
+label, image, cellview, box, separator { background-color: transparent; }
+label, image, accelerator, arrow { color: inherit; }
 
-menubar > menuitem { padding: 3px 7px; }
-menu, .menu, .context-menu, popover, tooltip { border-width: 1px; padding: 2px; }
-menu > menuitem { padding: 4px 6px; min-width: 40px; }
-menu separator, separator { background-color: #777777; min-width: 1px; min-height: 1px; }
-button { padding: 3px 7px; border-width: 1px; }
-toolbar { padding: 2px; }
-toolbar button, menuitem button { border-width: 0; padding: 3px 5px; }
-entry { padding: 3px 6px; border-width: 1px; min-height: 18px; caret-color: #ffff00; }
-textview, textview text { caret-color: #ffff00; }
-notebook > header tab { padding: 3px 8px; border-width: 1px; }
-treeview.view { padding: 2px; }
-frame > border { border-width: 1px; }
-dialog .dialog-vbox, messagedialog .dialog-vbox { padding: 6px; }
-
-check, radio { min-width: 12px; min-height: 12px; border-width: 1px; margin-right: 4px; }
-check:checked, radio:checked { background-color: #ffff00; }
-
-scrollbar { background-color: #333333; }
-scrollbar slider { background-color: #aaaaaa; min-width: 10px; min-height: 20px; }
-scrollbar.horizontal slider { min-width: 20px; min-height: 10px; }
-progressbar trough { min-height: 8px; border-width: 1px; }
-progressbar progress { background-color: #00aa00; min-height: 8px; }
-scale { min-height: 14px; min-width: 14px; }
-scale slider { background-color: #ffffff; min-width: 12px; min-height: 12px; }
-
-*:selected, *:selected > *, selection, menuitem:hover, menuitem:hover > *,
-button:hover, button:active, button:checked, notebook > header tab:checked {
-  background-color: #0000aa;
-  color: #ffffff;
+/* light grey bars with black text */
+menubar, menubar > menuitem, menu, .menu, .context-menu, popover, tooltip, toolbar,
+menu > menuitem, menuitem label, menuitem accelerator, toolbar button, statusbar,
+notebook > header, notebook > header tab {
+  background-color: #9f9f9f;
+  color: #000000;
 }
-entry:focus, button:focus, .view:focus { border-color: #ffff00; }
+menuitem label, menuitem accelerator { background-color: transparent; }
+menuitem:disabled, menuitem:disabled label, toolbar button:disabled { color: #505050; }
+menubar > menuitem { padding: 0 3px; min-height: 16px; }
+menu > menuitem { padding: 0 8px; min-height: 16px; }
+menu separator { min-height: 0; }
+toolbar button { padding: 0 4px; min-height: 16px; }
+
+button { background-color: #67b6bd; color: #000000; padding: 0 8px; min-height: 16px; }
+entry { background-color: #ffffff; color: #000000; padding: 0 4px; min-height: 16px; caret-color: #0000ff; }
+textview, textview text { caret-color: #bfce72; }
+notebook > header tab { padding: 0 8px; min-height: 16px; }
+treeview header button { background-color: #787878; padding: 0 4px; }
+dialog .dialog-vbox, messagetreeview header button { background-color: #787878; padding: 0 4px; }
+dialog .dialog-vbox { padding: 8px; }
+
+check, radio { min-width: 12px; min-height: 12px; background-color: #787878; margin-right: 4px; }
+check:checked, radio:checked { background-color: #bfce72; }
+
+scrollbar { background-color: #505050; }
+scrollbar button { background-color: #787878; min-width: 8px; min-height: 8px; padding: 0; }
+scrollbar slider { background-color: #9f9f9f; min-width: 8px; min-height: 24px; }
+scrollbar.horizontal slider { min-width: 24px; min-height: 8px; }
+progressbar trough { min-height: 8px; background-color: #505050; }
+progressbar progress { background-color: #55a049; min-height: 8px; }
+scale { min-height: 8px; min-width: 8px; background-color: #505050; }
+scale slider { background-color: #ffffff; min-width: 8px; min-height: 8px; }
+
+*:selected, selection, menuitem:hover, menuitem:hover > label, button:hover, button:active,
+button:checked, notebook > header tab:checked { background-color: #bfce72; color: #000000; }
+*:selected > *, menuitem:hover > * { background-color: transparent; color: #000000; }

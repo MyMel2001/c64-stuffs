@@ -7,7 +7,12 @@ XTerm*background: black
 XTerm*foreground: white
 XTerm*cursorColor: green
 XTerm*cursorUnderLine: true
-XTerm*geometry: 74x36+4+4
+! With its title bar, exactly one C64 screen
+XTerm*geometry: 39x22+0+0
+XTerm*internalBorder: 0
+XTerm*borderWidth: 0
+XTerm*title: Terminal
+XTerm*allowTitleOps: false
 XTerm*saveLines: 2000
 XTerm*scrollBar: false
 XTerm*fontMenu*Font: fixed

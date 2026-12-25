@@ -5,12 +5,12 @@
   <theme>
     <name>C64</name>
     <titleLayout>LMC</titleLayout>
-    <keepBorder>yes</keepBorder>
+    <keepBorder>no</keepBorder>
     <animateIconify>no</animateIconify>
-    <font place="ActiveWindow"><name>DejaVu Sans</name><size>10</size><weight>bold</weight></font>
-    <font place="InactiveWindow"><name>DejaVu Sans</name><size>10</size><weight>bold</weight></font>
-    <font place="MenuHeader"><name>DejaVu Sans</name><size>10</size><weight>bold</weight></font>
-    <font place="MenuItem"><name>DejaVu Sans Mono</name><size>10</size><weight>bold</weight></font>
+    <font place="ActiveWindow"><name>Terminus</name><size>12</size><weight>bold</weight></font>
+    <font place="InactiveWindow"><name>Terminus</name><size>12</size><weight>bold</weight></font>
+    <font place="MenuHeader"><name>Terminus</name><size>12</size><weight>bold</weight></font>
+    <font place="MenuItem"><name>Terminus</name><size>12</size><weight>bold</weight></font>
   </theme>
   <desktops><number>1</number></desktops>
   <keyboard>
@@ -42,5 +42,15 @@
       <mousebind button="Right" action="Press"><action name="ShowMenu"><menu>root-menu</menu></action></mousebind>
     </context>
   </mouse>
+  <!-- Every window opens at the top left, as large as one C64 screen (312x192).
+       G in mouse mode maximises it to the whole desktop. -->
+  <applications>
+    <application type="normal">
+      <position force="yes"><x>0</x><y>0</y></position>
+      <size><width>312</width><height>176</height></size>
+      <maximized>no</maximized>
+    </application>
+    <application type="dialog"><position force="yes"><x>0</x><y>0</y></position></application>
+  </applications>
   <menu><file>menu.xml</file></menu>
 </openbox_config>

@@ -5,6 +5,6 @@
     <item label="Files"><action name="Execute"><command>pcmanfm /home/c64</command></action></item>
     <item label="Editor"><action name="Execute"><command>mousepad</command></action></item>
     <item label="Web browser"><action name="Execute"><command>c64-browser</command></action></item>
-    <item label="Calculator"><action name="Execute"><command>galculator</command></action></item>
+    <item label="Calculator"><action name="Execute"><command>xterm -title Calculator -e bc -lq</command></action></item>
   </menu>
 </openbox_menu>
