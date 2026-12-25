@@ -28,9 +28,17 @@ fi
 grep -q '^EXTRA_PACKAGES=' config.env || cat >> config.env <<'CFG'
 EXTRA_PACKAGES=""           # more Debian packages, with spaces between: "nano htop gimp"
 CFG
+grep -q '^SOUND=' config.env || cat >> config.env <<'CFG'
+SOUND=on                    # play the desktop's sound on the C64's SID chip; or off
+C64_ADDRESS=""              # the C64's IP address, for sound. Podman needs it; Docker often finds it
+C64_PASSWORD=""             # the C64 Ultimate's "Network Password", if you set one there
+CFG
 . ./config.env
 if ! [[ $DESKTOP_PASSWORD =~ ^[A-Za-z0-9]{6,8}$ ]]; then
   echo "DESKTOP_PASSWORD in config.env must be 6 to 8 letters and digits" >&2; exit 1
+fi
+if ! [[ $C64_ADDRESS =~ ^[A-Za-z0-9.-]*$ ]]; then
+  echo "C64_ADDRESS in config.env must be an IP address or a host name" >&2; exit 1
 fi
 for package in $EXTRA_PACKAGES; do
   if ! [[ $package =~ ^[a-z0-9][a-z0-9+.-]+$ ]]; then
@@ -59,10 +67,11 @@ stop() { "$ENGINE" rm -f "$NAME" >/dev/null 2>&1 || true; }
 start() {
   [ "$(built_with)" = "$OPTIONS" ] || build
   stop
-  export DESKTOP_PASSWORD                      # passed by name, to keep it out of "ps"
+  export DESKTOP_PASSWORD C64_PASSWORD                  # passed by name, to keep it out of "ps"
   "$ENGINE" run -d --name "$NAME" --hostname c64 --restart unless-stopped \
     -p "$PORT:6464" -p "127.0.0.1:$VNC_PORT:5900" \
-    -e DESKTOP_PASSWORD -e GEOMETRY="$GEOMETRY" \
+    -e DESKTOP_PASSWORD -e C64_PASSWORD -e C64_ADDRESS="$C64_ADDRESS" -e SOUND="$SOUND" \
+    -e GEOMETRY="$GEOMETRY" \
     -e BYTES_PER_SEC="$BYTES_PER_SEC" -e IDLE_MINUTES="$IDLE_MINUTES" \
     -v "$NAME-home:/home/c64" \
     --cap-drop ALL --security-opt no-new-privileges \
@@ -71,6 +80,9 @@ start() {
   echo "Running with $ENGINE."
   echo "On the C64: connect UltimateTerm to this computer's address, port $PORT"
   echo "Password:   $DESKTOP_PASSWORD"
+  if [ "$SOUND" != off ] && [ -z "$C64_ADDRESS" ] && [ "$ENGINE" != docker ]; then
+    echo "For sound:  set C64_ADDRESS in config.env to the C64's IP address"
+  fi
   echo "To watch:   point a VNC viewer at 127.0.0.1:$VNC_PORT"
 }
 

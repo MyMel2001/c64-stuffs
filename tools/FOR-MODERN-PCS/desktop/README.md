@@ -1,6 +1,6 @@
 # Telnet Desktop
 
-A Linux desktop in a container that you control from a Commodore 64 Ultimate over telnet. You see it as PETSCII graphics, with the text on it drawn as real C64 characters, and you use the mouse and keyboard from the C64's keys.
+A Linux desktop in a container that you control from a Commodore 64 Ultimate over telnet. You see it as PETSCII graphics, with the text on it drawn as real C64 characters, and you use the mouse and keyboard from the C64's keys. Its sound plays on the SID chip.
 
 ```
 C64 (UltimateTerm) --telnet--> ncat --> c64desk.py --VNC--> X desktop
@@ -41,6 +41,7 @@ The status bar on the last line shows the mode. The **left arrow key** (`←`, a
 | Z or + / X or - | zoom in / out |
 | HOME | pointer to the middle |
 | T | text on or off (off shows only graphics) |
+| P | sound on or off |
 | O | programs menu |
 | V / G / B | next window / maximise / close |
 | F | draw everything again |
@@ -84,6 +85,29 @@ Text is not shown as a picture. The desktop uses two bitmap fonts, 8x8 in the te
 
 A few characters have no PETSCII form: `{ }` are drawn as `( )`, `~` as `-`, a backquote as `'`, and `\` as `£`.
 
+## Sound
+
+What programs in the desktop play is turned into SID music while you listen. To set it up:
+
+1. On the C64 Ultimate, check in the network settings that **Ultimate DMA Service** is enabled. If a **Network Password** is set there, put it in `config.env` as `C64_PASSWORD`.
+2. Put the C64's IP address in `config.env` as `C64_ADDRESS`. Podman needs this. With Docker you can try leaving it empty, which uses the address the C64 calls from.
+3. Run `./desktop.sh start` and connect again.
+
+To try it, type `mpv` and a file name or web address in the terminal. `P` in mouse mode switches the sound off and on. If something is wrong, the status bar says so once there is sound to play:
+
+| Message | Means |
+| --- | --- |
+| `set C64_ADDRESS` | it is empty in `config.env`, and the address the C64 seems to call from is not the C64 |
+| `no C64 at ...` | nothing answers at that address: it is wrong, or this computer can't reach the C64's network |
+| `DMA service is off` | something answers there, but not on port 64: enable Ultimate DMA Service |
+| `wrong C64_PASSWORD` | not the Ultimate's network password |
+| `in use elsewhere` | another caller is already playing on this C64 |
+| `lost the C64` | the connection broke; it tries again by itself |
+
+**What to expect:** a SID version of the music, not a recording. The SID has three voices, so 50 times a second `c64sid.py` picks the three strongest notes and gives each a triangle, sawtooth or pulse wave, or noise for drums. Clear melodies and chords come out well. Dense music loses its quieter parts, and speech and singing are not understandable.
+
+No program is needed on the C64: the Ultimate writes the notes into the SID's registers (`$D400` to `$D418`) while UltimateTerm runs, and nothing else in memory is touched. Each write pauses the C64 for a moment; if the terminal suffers, switch the sound off with `P` or set `SOUND=off`. Only the first SID is used.
+
 ## Settings
 
 Edit `config.env`, then run `./desktop.sh start`.
@@ -98,6 +122,9 @@ Edit `config.env`, then run `./desktop.sh start`.
 | `IDLE_MINUTES` | 30 | hang up after this long without a key; 0 is never |
 | `BROWSER` | netsurf-gtk | or `firefox-esr`, which is much heavier, wider than the screen and harder to read |
 | `EXTRA_PACKAGES` | none | more Debian packages to install |
+| `SOUND` | on | `off` starts without sound; `P` still switches it on |
+| `C64_ADDRESS` | none | the C64's IP address, for sound |
+| `C64_PASSWORD` | none | the C64 Ultimate's network password, for sound |
 
 ### More programs
 
@@ -119,11 +146,11 @@ Point a VNC viewer at `127.0.0.1:5964`. You and the C64 share the same desktop, 
 
 ## Security
 
-Telnet and VNC are not encrypted, so anyone on the path can read the password and everything you do. **Keep port 6464 on your home network; do not forward it on your router.** Whoever logs in gets a shell in the container and can reach your network from it. The container runs as an ordinary user without root capabilities, and none of your files are visible in it.
+Telnet, VNC and the Ultimate's network password are not encrypted, so anyone on the path can read the password and everything you do. **Keep port 6464 on your home network; do not forward it on your router.** Whoever logs in gets a shell in the container and can reach your network from it. The container runs as an ordinary user without root capabilities, and none of your files are visible in it.
 
 ## Testing
 
-This was tested with a program that imitates the terminal (KERNAL screen output and key codes, following the UltimateTerm 2.7 source), using Podman. It has not been run on a real C64 Ultimate yet.
+This was tested with a program that imitates the terminal (KERNAL screen output and key codes, following the UltimateTerm 2.7 source), using Podman. Sound was tested against an imitation of the Ultimate's DMA service, written from its firmware source, and a SID emulator. None of it has been run on a real C64 Ultimate yet.
 
 ## Other terminals
 

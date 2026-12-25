@@ -21,13 +21,19 @@ until xset q >/dev/null 2>&1; do
   sleep 0.1
 done
 xset s off
+
+# Sound: programs play into "desktop", and c64sid.py records what comes out
+export PULSE_SERVER="unix:$RUN/sound"
+XDG_RUNTIME_DIR="$RUN" pulseaudio -n --daemonize=no --exit-idle-time=-1 --log-target=file:/tmp/sound.log --log-level=error \
+  -L "module-null-sink sink_name=desktop rate=44100" \
+  -L "module-native-protocol-unix socket=$RUN/sound auth-anonymous=1" &
 cp -Rn /etc/c64desk/home/. "$HOME/" || true          # first run: settings that fit the C64
 xsetroot -solid black
 xrdb -merge /etc/c64desk/Xresources
 
-# The desktop's own programs do not need to know the password.
+# The desktop's own programs do not need to know the passwords.
 (
-  unset DESKTOP_PASSWORD
+  unset DESKTOP_PASSWORD C64_PASSWORD
   export GTK_THEME=C64 GTK_OVERLAY_SCROLLING=0 NO_AT_BRIDGE=1
   # Firefox: a container without capabilities cannot make the namespaces that its
   # sandbox wants, and tabs crash. The rest of the sandbox (seccomp) stays on.

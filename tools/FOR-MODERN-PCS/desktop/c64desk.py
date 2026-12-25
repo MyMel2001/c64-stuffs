@@ -15,6 +15,7 @@ import os
 import select
 import socket
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -643,7 +644,8 @@ RETURN, space         click
 H hold/drop       M   middle click
 U scroll up       N   scroll down
 Z zoom in         X   zoom out
-T text on/off     F   draw again
+T text on/off     P   sound on/off
+F draw again
 O programs menu   V   next window
 B close window    G   maximise window
 Q hang up
@@ -659,9 +661,54 @@ C=@ _    pi ~      shift@ `
 \x01Press any key\x02""".split("\n")
 
 
+class Sound:
+    """Runs c64sid.py, which plays the desktop's sound on the C64's SID chip."""
+
+    def __init__(self, address):
+        self.address, self.child = address, None
+        self.message, self.until = "", 0.0
+
+    def say(self, text):
+        self.message, self.until = text if text.startswith("no C64") else "sound: " + text, time.monotonic() + 4
+
+    def toggle(self):
+        if self.child:
+            self.stop()
+            self.say("off")
+        else:
+            self.start()
+            self.say("on")
+
+    def start(self):
+        env = {k: v for k, v in os.environ.items() if k != "DESKTOP_PASSWORD"}
+        self.child = subprocess.Popen(
+            [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "c64sid.py"), self.address],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
+
+    def stop(self):
+        if self.child:
+            self.child.stdin.close()           # it silences the SID and ends
+            try:
+                self.child.wait(3)
+            except subprocess.TimeoutExpired:
+                self.child.kill()
+                self.child.wait()
+            self.child.stdout.close()
+            self.child = None
+
+    def check(self):
+        """Pick up what the player has to say."""
+        if self.child and select.select([self.child.stdout], [], [], 0)[0]:
+            line = os.read(self.child.stdout.fileno(), 200).decode().strip().split("\n")[-1]
+            if line and line != "ok":
+                self.say(line)
+            elif not line:
+                self.stop()
+
+
 class Session:
-    def __init__(self, vnc, screen, keys):
-        self.vnc, self.screen, self.keys = vnc, screen, keys
+    def __init__(self, vnc, screen, keys, sound=None):
+        self.vnc, self.screen, self.keys, self.sound = vnc, screen, keys, sound
         self.picture = Picture(vnc.np)
         self.fonts = Fonts(vnc.np)
         self.reader = Reader(vnc.np)
@@ -778,6 +825,8 @@ class Session:
         elif low == "t":
             self.text = not self.text
             self.drawn = None
+        elif low == "p" and self.sound:
+            self.sound.toggle()
         elif low == "f":
             self.screen.reset()
         elif low == "o":
@@ -880,6 +929,8 @@ class Session:
         if self.base and all(cell == SPACE for row in self.base for cell in row):
             hint = ("empty here! " + ("F8" if self.typing else "X") + " zooms out"
                     if self.zoom else "\u2190 then O: programs" if self.typing else "O: programs")
+        if self.sound and time.monotonic() < self.sound.until:
+            hint = self.sound.message[:25]
         if self.quitting:
             left, hint, colour = "Hang up? Y/N", "", LRED
         self.screen.text(STATUS_ROW, 0, f" {left}  {hint}".ljust(33) + f"{self.cell():>2}px  "[:6],
@@ -940,6 +991,8 @@ class Session:
         self.set_zoom(self.zoom)
         try:
             while not self.vnc.dead:
+                if self.sound:
+                    self.sound.check()
                 park = self.draw()
                 self.screen.flush(park)
                 for b in self.keys.read(0.04 if self.screen.pending() else 0.08):
@@ -949,6 +1002,8 @@ class Session:
                 if idle and time.monotonic() - last > idle:
                     return
         finally:
+            if self.sound:
+                self.sound.stop()
             if not self.vnc.dead:
                 self.vnc.pointer(self.x, self.y, 0)    # never leave a button down
 
@@ -1000,7 +1055,12 @@ def main():
         vnc = Vnc(os.environ.get("VNC_HOST", "127.0.0.1"), int(os.environ.get("VNC_PORT", 5900)), password)
         vnc.ready.wait(10)
         screen = Screen(max(200, int(os.environ.get("BYTES_PER_SEC", 2500))))
-        Session(vnc, screen, keys).run(60 * int(os.environ.get("IDLE_MINUTES", 30)))
+        # The SID is reached at the caller's address, unless something in between
+        # hides that; then it has to be set
+        sound = Sound(os.environ.get("C64_ADDRESS") or who)
+        if os.environ.get("SOUND") != "off":
+            sound.start()
+        Session(vnc, screen, keys, sound).run(60 * int(os.environ.get("IDLE_MINUTES", 30)))
         write_all(bytes([0x09, RVS_OFF, CLR, COLOUR_CODES[WHITE]] + petscii("Goodbye!") + [CR]))
         say("left")
     except (Hangup, BrokenPipeError, ConnectionResetError):
