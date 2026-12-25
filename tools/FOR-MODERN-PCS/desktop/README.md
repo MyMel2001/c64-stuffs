@@ -68,8 +68,8 @@ UltimateTerm keeps F1, F3, F5, F6 and F7 for itself: F7 disconnects. Don't press
 
 The number in the status bar is how many desktop pixels one character covers.
 
-- **16px** shows the whole desktop. Good for finding things, but where two lines of small text fall in one row, only one is shown.
-- **8px** (the start) shows a quarter of it. Use this for reading and working. The view follows the pointer, and what you type.
+- **16px** (the start) shows the whole desktop. Good for finding things, but where two lines of small text fall in one row, only one is shown.
+- **8px** shows a quarter of it. Use this for reading and working. The view follows the pointer, and what you type. If the part in view is empty, the status bar says so.
 - **4px** shows small details.
 
 The terminal's font is 8x8 pixels, like the C64's own, so `c64desk.py` recognises its characters exactly. All other text is read with OCR (Tesseract), which makes mistakes with small or odd text. `T` turns the text off if it is in the way. A few characters have no PETSCII form: `{ }` are drawn as `( )`, `~` as `-`, a backquote as `'`, and `\` as `£`.

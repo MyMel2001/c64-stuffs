@@ -598,8 +598,10 @@ class Session:
         self.Image = Image
         self.typing = self.held = self.help = self.quitting = False
         self.text = True
-        self.zoom = 1
-        self.x, self.y = vnc.w // 2, vnc.h // 2
+        # Start with the whole desktop, and the pointer at the top left, where the
+        # terminal's prompt is: the middle of an empty window is just black
+        self.zoom = 0
+        self.x, self.y = vnc.w // 5, vnc.h // 5
         self.vx = self.vy = 0
         self.drawn = self.read = None          # what the last redraw / OCR was for
         self.changed = 0.0
@@ -661,7 +663,7 @@ class Session:
         if b == 0x5F:                          # left arrow
             self.typing = not self.typing
         elif b == 0x8C:                        # F8
-            self.set_zoom(self.zoom + 1 if self.zoom < 2 else 0)
+            self.set_zoom(self.zoom - 1 if self.zoom else 2)
         elif self.typing:
             syms = type_key(b)
             if syms:
@@ -795,6 +797,8 @@ class Session:
         left = "TYPING" if self.typing else "DRAG" if self.held else "MOUSE"
         colour = YELLOW if self.typing else LRED if self.held else LGREEN
         hint = "\u2190 mouse  F2 esc  F4 tab" if self.typing else "\u2190 type  O menu  ? help"
+        if self.base and all(cell == SPACE for row in self.base for cell in row):
+            hint = "empty here! " + ("F8" if self.typing else "X") + " zooms out"
         if self.quitting:
             left, hint, colour = "Hang up? Y/N", "", LRED
         self.screen.text(STATUS_ROW, 0, f" {left}  {hint}".ljust(33) + f"{self.cell():>2}px  "[:6],
