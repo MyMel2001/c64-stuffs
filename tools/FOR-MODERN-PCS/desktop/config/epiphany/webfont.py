@@ -90,7 +90,7 @@ def font(path):
 
 
 ICONS = {
-    "go-previous": "<", "go-next": ">", "go-up": "^", "go-down": "v", "go-jump": ">", "pan-down": "v",
+    "go-previous": "<", "go-next": ">", "go-up": "^", "go-down": "v", "go-home": "Hm", "user-home": "Hm", "go-jump": ">", "pan-down": "v",
     "pan-up": "^", "pan-end": ">", "pan-start": "<", "open-menu": "=", "view-more": "=", "view-more-horizontal": "=",
     "view-refresh": "Re", "process-stop": "x", "window-close": "x", "edit-clear": "x", "edit-delete": "x",
     "user-trash": "x", "list-add": "+", "tab-new": "+", "list-remove": "-", "edit-find": "?", "system-search": "?",
@@ -122,9 +122,11 @@ def icons(folder):
                 for x in range(image.size[0]):
                     if image.getpixel((x, y)):
                         shape += f"M{left + x} {12 + y0 + y}h1v1h-1z"
-        with open(f"{folder}/16x16/actions/{name}-symbolic.svg", "w") as out:
+        for kind in ("", "-symbolic"):         # the file manager uses the plain ones
+            out = open(f"{folder}/16x16/actions/{name}{kind}.svg", "w")
             out.write('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">'
                       f'<path fill="#000" shape-rendering="crispEdges" d="{shape or "M0 0"}"/></svg>\n')
+            out.close()
 
 
 os.makedirs(sys.argv[1], exist_ok=True)

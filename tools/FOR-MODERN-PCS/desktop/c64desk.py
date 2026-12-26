@@ -394,6 +394,57 @@ class Picture:
         self.colours = np.array(PALETTE, np.float32)[1:] * self.weight
         self.power = (self.colours ** 2).sum(1)
 
+        # Photos get solid shapes and checkers instead of thin lines. From some
+        # distance, a checker is an even shade at about this part of the brightness.
+        half = 0.73
+        solid = [i for i, (code, _) in enumerate(self.codes)
+                 if code in (0x20, 0xA1, 0xA2, 0xBE, 0xBC, 0xBB, 0xAC, 0xBF, 0xB8, 0xB9, 0xB5, 0xB6)]
+        self.photo_codes = [self.codes[i] for i in solid] + [
+            (0xA6, 0), (0xA8, 0), (0xA8, 1), (0xDC, 0), (0xDC, 1)]
+        shades = [np.full((8, 8), half), b * half, t + b * half, l * half, r + l * half]
+        self.photo_masks = np.concatenate([self.masks[solid], np.array(shades, np.float32).reshape(-1, 64)])
+        # A checker is coarse, and restless in bright colours: it has to be worth it
+        self.photo_cover = (self.photo_masks ** 2 + 0.25 * (self.photo_masks % 1 > 0)).sum(1)
+        # Brightness, and two axes of colour
+        self.see = np.array([[0.30, 0.55, 0.15], [0.50, -0.40, -0.10], [-0.14, -0.27, 0.41]], np.float32)
+
+    def photos(self, image):
+        """Which cells are part of a photo: (ROWS, COLS) booleans. Those have many
+        different colours, and everything else on a desktop only a few."""
+        np = self.np
+        rgb = image.astype(np.uint32)
+        rgb = (rgb[:, :, 0] << 16 | rgb[:, :, 1] << 8 | rgb[:, :, 2]).reshape(ROWS, 8, COLS, 8)
+        rgb = np.sort(rgb.transpose(0, 2, 1, 3).reshape(ROWS, COLS, 64), axis=2)
+        many = np.pad((rgb[:, :, 1:] != rgb[:, :, :-1]).sum(2) > 10, 1)
+
+        def around(cells):                     # how many of the 9 cells around each
+            return sum(np.roll(cells, (y, x), (0, 1)).astype(int) for y in (-1, 0, 1) for x in (-1, 0, 1))
+
+        # At least 3x3 cells: anything smaller is an icon
+        return (around(around(many) >= 7) > 0)[1:-1, 1:-1]
+
+    def photo(self, image, where):
+        """Cells for the photos in the image, as {(row, col): cell}"""
+        np = self.np
+        rows, cols = np.nonzero(where)
+        px = image.reshape(ROWS, 8, COLS, 8, 3).transpose(0, 2, 1, 3, 4)[rows, cols]
+        px = px.reshape(-1, 64, 3).astype(np.float32)
+        # Use the whole range from black to white, and stronger colours: there are
+        # only 15, and most photos would come out grey
+        light = px @ self.see[0]
+        low, high = np.percentile(light, (2, 98))
+        gain = min(1.3, 250 / max(1.0, high - low))
+        low = min(low, 60)
+        px = (light[:, :, None] - low) * gain + (px - light[:, :, None]) * gain * 1.5
+        px = np.clip(px, 0, 255) @ self.see.T
+        colours = np.array(PALETTE, np.float32)[1:] @ self.see.T
+        lit = np.einsum("sp,cpk->csk", self.photo_masks, px, optimize=True)
+        err = (self.photo_cover[None, :, None] * (colours ** 2).sum(1)
+               - 2 * (lit @ colours.T))
+        shape, colour = np.divmod(err.reshape(len(px), -1).argmin(1), len(colours))
+        return {(int(r), int(c)): (*self.photo_codes[s], int(k) + 1) if self.photo_codes[s] != (0x20, 0) else SPACE
+                for r, c, s, k in zip(rows, cols, shape, colour)}
+
     def cells(self, image):
         """image: (ROWS*8, COLS*8, 3) -> rows of cells"""
         np = self.np
@@ -405,6 +456,10 @@ class Picture:
         best = err.reshape(ROWS * COLS, -1).argmin(1)
         shape, colour = np.divmod(best, len(self.power))
         out = [(*self.codes[s], int(c) + 1) if s else SPACE for s, c in zip(shape, colour)]
+        where = self.photos(image)
+        if where.any():
+            for (r, c), cell in self.photo(image, where).items():
+                out[r * COLS + c] = cell
         return [out[r * COLS:(r + 1) * COLS] for r in range(ROWS)]
 
     def nearest(self, rgb):
@@ -429,6 +484,8 @@ class Fonts:
         # they are also compared without the rows that hang below.
         self.fonts = [self.load(self.DESKTOP, 1, 15), self.load(self.DESKTOP, 1, 12),
                       self.load(self.TERMINAL, 0, 8)]
+        self.load_smeared()
+        self.last = None                       # what was read last, and what it said
 
     def load(self, files, first, last):
         import gzip
@@ -449,10 +506,11 @@ class Fonts:
                 ink |= cell
                 key = int(self.hash(cell.reshape(1, height * 8))[0])
                 if key and (key not in table or not hangs):    # u, not y, if cut off
-                    table[key] = (code, int(cell.sum()))
+                    table[key] = (code, int(cell.sum()), cell)
         known = np.array(sorted(table), np.uint64)
         codes = np.array([table[int(k)][0] for k in known], np.uint8)
         solid = np.array([table[int(k)][1] for k in known])      # pixels of ink
+        self.small = [table[int(k)][2] for k in known]           # of the last font loaded
         # some of the pixels that no character uses, to rule out most places quickly
         empty = np.argwhere(~ink)
         empty = empty[np.linspace(0, len(empty) - 1, 10).astype(int)].tolist()
@@ -468,12 +526,17 @@ class Fonts:
     def read(self, fb, box):
         np = self.np
         x0, y0, x1, y1 = box
-        crop = fb[y0:y1, x0:x1].astype(np.uint32)
+        crop = fb[y0:y1, x0:x1]
+        if self.last and self.last[0] == box and np.array_equal(self.last[1], crop):
+            return self.last[2]
+        same, crop = crop.copy(), crop.astype(np.uint32)
         rgb = crop[:, :, 0] << 16 | crop[:, :, 1] << 8 | crop[:, :, 2]
         found = []
         for first, height, *font in self.fonts:
             if rgb.shape[0] >= height and rgb.shape[1] >= 8:
                 found += [(first, *run) for run in self.scan(rgb, height, *font)]
+        if min(rgb.shape) >= 8:
+            found += [(0, *run) for run in self.scan_smeared(rgb)]
         # Part of a large letter can look like a small one, and two lines of small
         # text like a large letter. The reading that explains the most ink wins.
         words, taken = [], np.zeros(rgb.shape, bool)
@@ -494,8 +557,93 @@ class Fonts:
         out = []
         for y, x, h, text in joined:
             a, b, c, d = x0 + x, y0 + max(0, y), x0 + x + 8 * len(text), min(y1, y0 + y + h)
-            out.append((a, b, c, d, text, fb[b:d, a:c]))
+            out.append((a, b, c, d, text, same[b - y0:d - y0, a - x0:c - x0]))
+        self.last = box, same, out
         return out
+
+    def load_smeared(self):
+        """The 8x8 font as a web browser draws it at a quarter, half or three quarters
+        of a pixel: each column of a letter is mixed with the one before it. From
+        half a pixel on, a letter starts one pixel later, and its last column is whole."""
+        np = self.np
+        _, _, _, codes, solid, _ = self.fonts[-1]
+        self.mix = np.random.default_rng(64).integers(1, 2 ** 63, 64, np.uint64) | np.uint64(1)
+        self.smeared = []
+        for parts in ((1,), (2, 3)):           # quarters
+            table, used = {}, np.zeros((8, 8), bool)
+            for code, ink, cell in zip(codes, solid, self.small):
+                wide = np.pad(cell, ((0, 0), (1, 0))).astype(np.uint64)
+                for part in parts:
+                    levels = wide[:, 1:] * (4 - part) + wide[:, :-1] * part
+                    if part > 1:
+                        levels = np.concatenate([levels[:, 1:], wide[:, 8:] * 4], 1)
+                    used |= levels > 0
+                    table[int((levels.reshape(64) * self.mix).sum())] = (int(code), int(ink))
+            known = np.array(sorted(table), np.uint64)
+            self.smeared.append((known, np.array([table[int(k)][0] for k in known], np.uint8),
+                                 np.array([table[int(k)][1] for k in known]), np.argwhere(~used).tolist()))
+
+    def scan_smeared(self, rgb):
+        """scan(), for smeared letters: once for each pair of colours"""
+        np = self.np
+        colours, where, counts = np.unique(rgb, return_inverse=True, return_counts=True)
+        where = where.reshape(rgb.shape)
+        table = np.stack([colours >> 16, colours >> 8 & 255, colours & 255], 1).astype(np.float32)
+        common = [i for i in counts.argsort()[::-1][:10] if counts[i] >= 12]
+        out, doubtful = [], []
+        for i in common[:4]:
+            if counts[i] < rgb.size // 50:
+                continue
+            away = table - table[i]
+            for j in common:
+                way = away[j]
+                if np.abs(way).max() < 60:
+                    continue
+                level = np.rint(away @ (4 * way / (way @ way)))    # 0 is the background, 4 is ink
+                fits = (np.abs(away - level[:, None] * way / 4).max(1) < 2.5) & (level >= 0) & (level <= 4)
+                level = np.where(fits, level, 9).astype(np.uint8)
+                mixed = (level > 0) & (level < 4)
+                # Letters have a few such colours, many times over; photos have many
+                if not (counts[mixed] >= 8).any() or counts[mixed].sum() < 20:
+                    continue
+                # only the part of the picture with such pixels
+                ys, xs = np.nonzero(mixed[where])
+                y0, x0 = max(0, ys.min() - 8), max(0, xs.min() - 80)
+                for known, some in zip((out, doubtful), self.scan_levels(
+                        level[where[y0:ys.max() + 9, x0:xs.max() + 81]])):
+                    known += [(ink, x + x0, y + y0, end + y0, text) for ink, x, y, end, text in some]
+        # a full stop after a word in another colour, such as a link
+        ends = {(y, x + 8 * len(text)) for _, x, y, _, text in out}
+        return out + [run for run in doubtful if (run[2], run[1]) in ends]
+
+    def scan_levels(self, level):
+        np, out, doubtful = self.np, [], []
+        if min(level.shape) < 8:
+            return out, doubtful
+        win = np.lib.stride_tricks.sliding_window_view(level, (8, 8))
+        rows, cols = win.shape[:2]
+
+        def windows(cells):                    # how many of them are in each window
+            total = np.pad(cells.cumsum(0, np.int32).cumsum(1), ((1, 0), (1, 0)))
+            return total[8:, 8:] - total[:-8, 8:] - total[8:, :-8] + total[:-8, :-8]
+
+        inked = (windows((level > 0) & (level < 4)) > 0) & (windows(level > 4) == 0)
+        if not inked.any():
+            return out, doubtful
+        blank = windows(level > 0) == 0
+        for known, codes, solid, empty in self.smeared:
+            maybe = inked.copy()
+            for y, x in empty:
+                maybe &= level[y:y + rows, x:x + cols] == 0
+            ys, xs = np.nonzero(maybe)
+            value = (win[ys, xs].reshape(-1, 64).astype(np.uint64) * self.mix).sum(1)
+            at = np.minimum(np.searchsorted(known, value), len(known) - 1)
+            good = known[at] == value
+            ys, xs, at = ys[good], xs[good], at[good]
+            sure, rest = self.runs(ys, xs, codes[at], solid[at], blank, 8)
+            out += sure
+            doubtful += rest
+        return out, doubtful
 
     def scan(self, rgb, height, known, codes, solid, empty):
         np = self.np
@@ -520,12 +668,19 @@ class Fonts:
         value[ys, xs] = self.hash(part != part[:, :1])
         at = np.minimum(np.searchsorted(known, value), len(known) - 1)
         match = known[at] == value
-        plain = match | blank                  # a character, or empty
         ys, xs = np.nonzero(match)
         at = at[ys, xs]
-        found = sorted(zip(ys.tolist(), xs.tolist(), codes[at].tolist(), solid[at].tolist()))
+        return self.runs(ys, xs, codes[at], solid[at], blank, height)[0]
+
+    def runs(self, ys, xs, codes, solid, blank, height):
+        """Joins characters side by side: [(ink, x, y, end of y, text), ...]
+        and a second list of what may just look like characters"""
+        cols = blank.shape[1]
+        plain = blank.copy()                   # a character, or empty
+        plain[ys, xs] = True
+        found = sorted(zip(ys.tolist(), xs.tolist(), codes.tolist(), solid.tolist()))
         taken = {(y, x): (code, ink) for y, x, code, ink in found}
-        out = []
+        out, doubtful = [], []
         for y, x, _, _ in found:
             if (y, x - 8) in taken or (y, x) not in taken:
                 continue
@@ -537,11 +692,11 @@ class Fonts:
             # a real letter, both sides must look like text or empty space as well
             sides = ((x < 8 or plain[y, x - 8]) and (end >= cols or plain[y, end]))
             real = sum(ink >= height * 5 // 4 for _, ink in run)
-            if ((real and (sides or len(run) > (1 if height > 8 else 2)))
-                    or (sides and self.near(taken, y, x, end, height * 5 // 4))):
-                out.append((sum(ink for _, ink in run), x, y, y + height,
-                            "".join(chr(c) for c, _ in run)))
-        return out
+            sure = ((real and (sides or len(run) > (1 if height > 8 else 2)))
+                    or (sides and self.near(taken, y, x, end, height * 5 // 4)))
+            (out if sure else doubtful).append((sum(ink for _, ink in run), x, y, y + height,
+                                                "".join(chr(c) for c, _ in run)))
+        return out, doubtful
 
     @staticmethod
     def near(taken, y, x, end, ink):
@@ -878,11 +1033,16 @@ class Session:
             row = ((y0 + y1) // 2 - self.vy) // cell
             if not (0 <= row < ROWS and x1 > self.vx and x0 < self.vx + COLS * cell):
                 continue
+            if i >= len(exact) and self.cut(fb[max(0, y0 - 1):y1 + 1, x0:x1], px):
+                continue
             flat = px.reshape(-1, 3)
             packed = flat[:, 0].astype(int) << 16 | flat[:, 1].astype(int) << 8 | flat[:, 2]
             values, counts = np.unique(packed, return_counts=True)
-            # The left column of the terminal's 8x8 font is always empty
-            back = int(packed[0] if i < len(exact) and y1 - y0 <= 8 else values[counts.argmax()])
+            if i >= len(exact) and counts.max() < 0.3 * len(packed):
+                continue                       # no even background: part of a photo
+            # The first pixel of the terminal's 8x8 font is always empty, unless smeared
+            back = int(packed[0] if i < len(exact) and y1 - y0 <= 8 and len(values) < 3
+                       else values[counts.argmax()])
             back = np.array([back >> 16, back >> 8 & 255, back & 255], np.float32)
             far = flat[np.abs(flat.astype(np.float32) - back).sum(1).argmax()]
             if i < len(exact):                 # leave lines and bars at the edges alone
@@ -895,41 +1055,110 @@ class Session:
                         away[0] = away[15:] = 0
                     if away.max() > 0:
                         own = part.reshape(-1, 3)[away.argmax()]
-                        ink[:, x:x + 8] = (np.abs(part - own) < 8).all(2)
+                        # the small font has nothing but the letter in its place
+                        ink[:, x:x + 8] = (np.abs(part - own) < 8).all(2) if y1 - y0 > 8 else away > 0
                 if y1 - y0 > 8:
                     ink[0] = ink[15:] = False
                 clean[y0:y1, x0:x1][ink] = back
-                for y in range(y0 + 11, min(y0 + 17, len(clean) - 2)):     # underlines
-                    line = clean[y:y + 3, x0:x1]
-                    if ((line[0] == line[0, 0]).all() and (line[0, 0] != back).any()
-                            and any((below == back).all() for below in line[1:])):
-                        line[0] = back
             else:
                 clean[max(0, y0 - 1):y1 + 1, max(0, x0 - 1):x1 + 1] = back
             words.append((row, (x0 - self.vx) / cell, x0, y0, x1, y1, text,
                           int(back @ light > 90), back, far))
+        self.tidy(clean, words)
         cells = self.picture.cells(self.crop(clean))
-        words.sort(key=lambda w: w[:2])
-        end_row = -1
-        for row, col, x0, y0, x1, y1, text, rev, back, far in words:
-            if row != end_row:
-                end_row, end, line = row, 0, y0 + y1
-            if abs(y0 + y1 - line) > 12:       # two lines of text in one row
-                continue
-            # Text wider than its place pushes the next word along, but not far
-            start = max(round(col), end)
-            if start - col > 3 or start >= COLS:
-                continue
-            colour = self.picture.nearest(back if rev else far)
-            if not rev and colour in (DGREY, BLUE, BROWN):
-                colour = LBLUE if colour == BLUE else GREY      # too dark to read
-            codes = petscii(text)
-            if col < 0:                        # cut off by the left edge
-                codes = codes[round(-col * len(codes) / max(1, (x1 - x0) / cell)):]
-            for i, code in enumerate(codes[:COLS - start]):
-                cells[row][start + i] = (code, rev, colour)
-            end = start + len(codes) + 1
+        for row, line in self.lines(words):
+            end = 0
+            for n, part in enumerate(line):
+                # Text wider than its place moves the next text along a little, and
+                # is cut off beyond that, or where the window or button it is in ends
+                col, x1, back = part[0][1], part[-1][4], part[-1][8]
+                start = max(round(col), end)
+                y = min(len(clean) - 1, (part[-1][3] + part[-1][5]) // 2)
+                same = (clean[y, x1:] == back.astype(np.uint8)).all(1)
+                x1 += len(same) if same.all() else int(same.argmin())
+                stop = min(COLS, max(-(-(x1 - self.vx) // cell), start + 1))
+                if len(part) == 1 and len(part[0][6]) <= 8:
+                    stop = min(COLS, start + 8)        # a short label is better whole
+                if n + 1 < len(line):
+                    stop = min(stop, round(line[n + 1][0][1]) + 2)
+                out = []
+                for _, col, x0, _, x1, _, text, rev, back, far in part:
+                    colour = self.picture.nearest(back if rev else far)
+                    if not rev and colour in (DGREY, BLUE, BROWN):
+                        colour = LBLUE if colour == BLUE else GREY      # too dark to read
+                    codes = petscii(text)
+                    if col < 0:                # cut off by the left edge
+                        codes = codes[round(-col * len(codes) / max(1, (x1 - x0) / cell)):]
+                    if out:
+                        out.append((0x20, rev, colour) if rev else SPACE)
+                    out += [(code, rev, colour) for code in codes]
+                out = out[:max(0, stop - start)]
+                cells[row][start:start + len(out)] = out
+                end = start + len(out) + 1 if out else end
         return cells
+
+    def cut(self, around, px):
+        """Does an edge go through a guessed word? Then it is half of some letters."""
+        np = self.vnc.np
+        even = around[(around == around[:, :1]).all((1, 2))][:, 0]     # rows of one colour
+        return len(np.unique(even, axis=0)) > 1 and len(px) < 24
+
+    def between(self, px, back, ink):
+        """Which pixels are the background, the ink, or a mix of the two"""
+        np = self.vnc.np
+        way = ink.astype(np.float32) - back
+        away = px.astype(np.float32) - back
+        part = np.clip(away @ way / max(1.0, float(way @ way)), 0, 1)
+        return (np.abs(away - part[..., None] * way) < 14).all(-1)
+
+    @staticmethod
+    def lines(words):
+        """[(row, [words that belong together, ...])]"""
+        out = []
+        for word in sorted(words, key=lambda w: w[:2]):
+            row, _, x0, y0, _, y1 = word[:6]
+            if not out or out[-1][0] != row:
+                out.append((row, [[word]]))
+                continue
+            line = out[-1][1]
+            last = line[-1][-1]
+            first = line[0][0]
+            if abs(y0 + y1 - first[3] - first[5]) > 12:
+                continue                       # two lines of text in one row: the first one
+            if x0 - last[4] <= 12 and word[7] == last[7]:
+                line[-1].append(word)
+            else:
+                line.append([word])
+        return out
+
+    def tidy(self, image, words):
+        """Remove lines of text that a window's edge cuts through. They can't be read,
+        and would become a row of stray blocks."""
+        np = self.vnc.np
+        packed = image.astype(np.uint32)
+        packed = packed[:, :, 0] << 16 | packed[:, :, 1] << 8 | packed[:, :, 2]
+        number = lambda rgb: int(rgb[0]) << 16 | int(rgb[1]) << 8 | int(rgb[2])
+        for _, _, x0, y0, x1, y1, _, _, back, far in words:
+            for rows in (range(y1, min(len(image), y1 + 16)), range(y0 - 1, max(-1, y0 - 17), -1)):
+                strip = 0                      # rows up to an edge of another colour
+                for y in rows:
+                    edge = packed[y, x0:x1]
+                    if (edge == edge[0]).all() and edge[0] not in (number(back), number(far)):
+                        break
+                    strip += 1
+                else:
+                    continue
+                if strip < 2:
+                    continue
+                a, b = sorted((rows[0], rows[strip - 1]))
+                if (packed[a:b + 1, x0:x1] == number(back)).all():
+                    continue
+                plain = self.between(image[a:b + 1], back, far).all(0)
+                if plain[x0:x1].all():
+                    left = x0 - int(np.argmin(np.append(plain[:x0][::-1], False)))
+                    right = x1 + int(np.argmin(np.append(plain[x1:], False)))
+                    image[a:b + 1, left:right] = back
+                    packed[a:b + 1, left:right] = number(back)
 
     def status(self):
         left = "TYPING" if self.typing else "DRAG" if self.held else "MOUSE"

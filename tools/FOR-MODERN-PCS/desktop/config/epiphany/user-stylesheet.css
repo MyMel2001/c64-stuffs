@@ -37,6 +37,8 @@ textarea, select, [contenteditable=true] {
 ::selection { background: #bfce72 !important; color: #000000 !important; }
 :focus-visible { outline: 2px solid #bfce72 !important; }
 img, video, canvas { max-width: 100% !important; }
+/* the pointer is always over something, and many sites dim a picture under it */
+img, picture { opacity: 1 !important; }
 img { color: #9f9f9f !important; }
 /* logos are often black or white on nothing; both show on grey */
 img[src*=".svg"] { background: #787878 !important; }
