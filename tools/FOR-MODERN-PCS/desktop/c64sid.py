@@ -3,10 +3,17 @@
 
     c64sid.py ADDRESS       started by c64desk.py; ends when its stdin closes
 
-A SID has three voices, so this does not play samples: it writes the music down
-for them. Fifty times a second it looks for the three notes that explain the
-sound best, picks a waveform for each (triangle, sawtooth, pulse, or noise for
-drums), and writes that to the SID's registers. It reaches them with the
+A SID has three voices, so this does not play samples. Fifty times a second it
+finds settings for the SID that sound like what the desktop plays:
+
+Music     the three notes that explain the sound best, with a waveform for each
+          (triangle, sawtooth, pulse, or noise for drums)
+Speech    whatever comes closest to the colour of the voice at that moment. Words
+          are in the colour, not in the notes: three notes alone sound like a
+          trombone. One voice hums at the speaker's pitch through the SID's
+          filter, and the others add the resonances of the mouth, or hiss
+
+It tells the two apart by itself. The SID's registers are reached with the
 Ultimate DMA Service (TCP port 64), which can write to the C64's memory while the
 terminal keeps running. Nothing but the SID's registers is ever written.
 """
@@ -27,7 +34,8 @@ HOP = RATE // 50             # samples per step
 WINDOW = 1536
 FFT = 4096
 TRIANGLE, SAW, PULSE, NOISE = 0x10, 0x20, 0x40, 0x80
-GATE = 1
+GATE, SYNC = 1, 2
+LOWPASS, BANDPASS, HIGHPASS = 0x10, 0x20, 0x40
 WAIT = 1                     # steps a new note may take to reach its level
 PAL, NTSC = 985248, 1022727  # SID clock
 
@@ -38,7 +46,7 @@ class Voice:
         self.heard, self.waited = 0.0, 0       # level in the sound, steps spent waiting
 
 
-class Converter:
+class Music:
     """step(samples) -> (registers, voices to start again)"""
 
     STEPS = 4                # pitches tried per semitone
@@ -58,6 +66,11 @@ class Converter:
         # The ear is less sensitive to bass than a spectrum suggests
         self.weight = np.sqrt(self.freqs / 1000) / (1 + (self.freqs / 5000) ** 2)
         self._templates()
+
+    def resume(self, history):
+        """Take over from the other converter."""
+        self.voices = [Voice() for _ in range(3)]
+        self.buffer[:] = history[-WINDOW:]
 
     def _templates(self):
         """The spectrum of each waveform at each pitch, as the window blurs it."""
@@ -191,6 +204,253 @@ class Converter:
         return regs
 
 
+def autocorrelation(samples):
+    """How alike the sound is to itself, for each delay up to 400 samples"""
+    n = len(samples)
+    power = np.abs(np.fft.rfft(samples - samples.mean(), 4096)) ** 2
+    alike = np.fft.irfft(power)[:400]
+    return alike / (alike[0] + 1e-9) * n / (n - np.arange(400))
+
+
+class Speech:
+    """step(samples) -> (registers, voices to start again)
+
+    Looks up which waveforms, pitches, pulse widths and filter setting give the
+    spectrum nearest to the sound's. Envelopes stay open all the time, as a voice
+    only gets louder by starting again, which crackles at this pace. The master
+    volume and the pulse widths make things louder and softer instead."""
+
+    WINDOW, FFT = 512, 1024
+    BANDS = 24
+    SHAPES = [(TRIANGLE, 0.5), (SAW, 0.5)] + [(PULSE, d) for d in (0.5, 0.25, 0.12, 0.06, 0.03)]
+    HUMS = [(SAW, 0.5)] + [(PULSE, d) for d in (0.5, 0.2, 0.06, 0.02)]
+    FILTERS = [(BANDPASS, 8), (BANDPASS, 15), (LOWPASS, 8), (LOWPASS, 15), (HIGHPASS, 8)]
+    CUTOFF = 13400               # Hz at the highest setting, for the 8580 type of SID
+    VOLUME = 9                   # of 15, or it would be much louder than the music
+    FLOOR = 1e-3                 # differences this far below the loudest band are inaudible
+
+    def __init__(self, clock=NTSC):
+        self.clock = clock
+        self.window = np.hanning(self.WINDOW)
+        self.freqs = np.fft.rfftfreq(self.FFT, 1 / RATE)
+        self.hum = np.geomspace(75, 330, 12)       # pitches of a speaker
+        self.low = np.geomspace(200, 1100, 22)     # resonances
+        self.high = np.geomspace(600, 4200, 26)
+        self.hiss = np.array([150, 300, 600, 1000, 1600, 2500, 3900.0])
+        self.loud, self.pitch = 1e-7, 120.0
+        self._bands()
+        self._tables()
+        self.resume(np.zeros(WINDOW))
+
+    def resume(self, history):
+        """Take over from the other converter."""
+        self.buffer = np.array(history[-self.FFT:], float)
+        self.started, self.regs = False, bytearray(25)
+
+    def _bands(self):
+        """Overlapping bands, narrow for low sounds and wide for high ones, like hearing."""
+        mel = np.linspace(*2595 * np.log10(1 + np.array([100, 8000]) / 700), self.BANDS + 2)
+        edge = 700 * (10 ** (mel / 2595) - 1)
+        rows = []
+        for a, b, c in zip(edge, edge[1:], edge[2:]):
+            a, c = min(a, b - 140), max(c, b + 140)
+            rows.append(np.clip(np.minimum((self.freqs - a) / (b - a), (c - self.freqs) / (c - b)), 0, None))
+        rows = np.array(rows)
+        self.bands = rows / np.sqrt(rows.sum(1, keepdims=True))
+        self.centre = edge[1:-1]
+        self.lift = (1 + (self.centre / 1000) ** 2) ** 0.45    # clearer consonants
+
+    def _tables(self):
+        """The power in each band, for everything that the voices can do."""
+        n = self.FFT * 2
+        t = np.arange(n) / (RATE * 2)
+        window = np.hanning(n)
+
+        def power(wave):
+            wave = wave - wave.mean(-1, keepdims=True)
+            return np.abs(np.fft.rfft(wave * window))[..., :len(self.freqs)] ** 2 * 4 / window.sum() ** 2
+
+        def shape(phase, kind, width):
+            phase = phase % 1
+            if kind == TRIANGLE:
+                return 1 - 4 * np.abs(phase - 0.5)
+            return 2 * phase - 1 if kind == SAW else np.where(phase >= 1 - width, 1.0, -1.0)
+
+        def table(rows):
+            return np.concatenate(rows).astype(np.float32)
+
+        # What the filter does to each frequency. The first row is no filter
+        self.filters = [(0, 0, 0)] + [(kind, res, cut) for kind, res in self.FILTERS
+                                      for cut in np.geomspace(250, 6000, 24)]
+        passed = [np.ones(len(self.freqs))]
+        for kind, res, cut in self.filters[1:]:
+            x, q = np.maximum(self.freqs, 1) / cut, 0.707 / (1 - res * 0.048)
+            passed.append({LOWPASS: 1, BANDPASS: x ** 2, HIGHPASS: x ** 4}[kind] / ((1 - x ** 2) ** 2 + (x / q) ** 2))
+        passed = np.array(passed)
+
+        self.hums, self.lows = [], []              # one table for each pitch
+        for pitch in self.hum:
+            self.hums.append(table([(passed * power(shape(t * pitch, *s))) @ self.bands.T for s in self.HUMS]))
+            # Synchronised with the hum, a voice starts over at each of its cycles
+            since = ((t * pitch + 0.5) % 1) / pitch
+            self.lows.append(table([power(shape(since * self.low[:, None], *s)) @ self.bands.T for s in self.SHAPES]))
+        # Noise is a new random level 16 times per cycle
+        steps = self.hiss[:, None] * 16
+        noise = np.sinc(self.freqs / steps) ** 2 / steps * RATE / self.WINDOW
+        self.noises = table([(passed * row) @ self.bands.T for row in noise])
+        self.extra = table([noise @ self.bands.T, np.zeros((1, self.BANDS))])      # the last is silence
+        self.highs = table([power(shape(t * self.high[:, None], *s)) @ self.bands.T for s in self.SHAPES]
+                           + [self.extra])
+        self.full = float(self.lows[4].max())
+
+    def _nearest(self, rest, choices):
+        """(which choice added to rest sounds nearest, how far off, its volume)"""
+        level = np.log(rest + choices + 1e-9)
+        gain = np.minimum((self.target - level) @ self.weight, self.limit)
+        off = np.log(np.exp(level + gain[:, None]) + self.floor) - self.floored
+        off = (off * off) @ self.weight
+        best = int(off.argmin())
+        return best, float(off[best]), float(gain[best])
+
+    def step(self, samples):
+        self.buffer = np.concatenate([self.buffer[len(samples):], samples])
+        spectrum = np.abs(np.fft.rfft(self.buffer[-self.WINDOW:] * self.window, self.FFT)) * 2 / self.window.sum()
+        power = self.bands @ spectrum ** 2 * self.lift + 1e-12
+        top = power.max()
+        self.loud = max(top, self.loud * 0.992, 1e-7)
+        if top < 1e-4 * self.loud:
+            self.regs = bytearray(self.regs)
+            self.regs[24] &= 0xF0                  # a pause
+            return self.regs, []
+
+        alike = autocorrelation(self.buffer[-900:])
+        first, last = RATE // 330, RATE // 75
+        part = alike[first:last]
+        peaks = np.nonzero((part[1:-1] >= part[:-2]) & (part[1:-1] >= part[2:]) & (part[1:-1] > 0.88 * part.max()))[0]
+        delay = first + 1 + (int(peaks[0]) if len(peaks) else 0)
+        voiced = alike[delay] > 0.4 and power[self.centre > 2500].sum() < 3 * power[self.centre < 1200].sum()
+
+        # Bands count for more the louder they are
+        weight = (power / top + self.FLOOR) ** 0.15
+        self.weight = (weight / weight.sum()).astype(np.float32)
+        self.target = np.log(power).astype(np.float32)
+        self.floor = np.float32(top * self.FLOOR)
+        self.floored = np.log(power + self.floor).astype(np.float32)
+        self.limit = np.log(self.loud / self.full) - 1.5
+
+        voices, cutoff, off, gain = self._hissing()
+        if voiced:
+            self.pitch = RATE / delay
+            hummed = self._humming()
+            if hummed[2] < 1.3 * off:
+                voices, cutoff, off, gain = hummed
+        self._registers(voices, self.filters[cutoff], gain)
+        start, self.started = [] if self.started else [0, 1, 2], True
+        return self.regs, start
+
+    def _humming(self):
+        """A sound with a pitch: vowels, and consonants such as m, l and z."""
+        near = int(np.abs(np.log(self.hum / self.pitch)).argmin())
+        lows, highs, hums = self.lows[near], self.highs, self.hums[near]
+        a = self._nearest(0, lows)[0]
+        c = self._nearest(lows[a], hums)[0]
+        for _ in range(3):                         # improve one voice at a time
+            b = self._nearest(lows[a] + hums[c], highs)[0]
+            a = self._nearest(highs[b] + hums[c], lows)[0]
+            c, off, gain = self._nearest(lows[a] + highs[b], hums)
+        kind, low = divmod(a, len(self.low))
+        wave, width = self.SHAPES[kind]
+        voices = [(self.low[low], wave | SYNC, width)]
+        kind, high = divmod(b, len(self.high))
+        if kind < len(self.SHAPES):
+            voices.append((self.high[high], *self.SHAPES[kind]))
+        else:
+            voices.append(self._noise(b - len(self.SHAPES) * len(self.high)))
+        kind, cutoff = divmod(c, len(self.filters))
+        return voices + [(self.pitch, *self.HUMS[kind])], cutoff, off, gain
+
+    def _hissing(self):
+        """A sound without one, such as s, f and t."""
+        a = b = len(self.extra) - 1
+        c = self._nearest(0, self.noises)[0]
+        for _ in range(2):
+            a = self._nearest(self.noises[c] + self.extra[b], self.extra)[0]
+            b = self._nearest(self.noises[c] + self.extra[a], self.extra)[0]
+            c, off, gain = self._nearest(self.extra[a] + self.extra[b], self.noises)
+        pitch, cutoff = divmod(c, len(self.filters))
+        return [self._noise(a), self._noise(b), self._noise(pitch)], cutoff, off, gain
+
+    def _noise(self, i):
+        return (self.hiss[i], NOISE, 0.5) if i < len(self.hiss) else (100, PULSE, 0)    # width 0 is silent
+
+    def _registers(self, voices, how, gain):
+        regs = bytearray(25)
+        for i, (freq, wave, width) in enumerate(voices):
+            value = min(65535, int(round(freq * 2 ** 24 / self.clock)))
+            regs[7 * i:7 * i + 7] = struct.pack("<HHBBB", value, int(width * 4096), int(wave) | GATE, 0, 0xF0)
+        kind, res, cut = how
+        cut = min(2047, int(cut / self.CUTOFF * 2048))
+        regs[21:24] = bytes([cut & 7, cut >> 3, res << 4 | (4 if kind else 0)])        # the third voice only
+        regs[24] = kind | max(1, int(round(self.VOLUME * np.exp((gain - self.limit) / 2))))
+        self.regs = regs
+
+
+class Converter:
+    """Plays speech as speech and everything else as music.
+
+    step(samples) -> (registers, voices to start again)"""
+
+    MEMORY = 100                 # steps to judge by: 2 seconds
+
+    def __init__(self, clock=NTSC, style="on"):
+        self.music, self.speech = Music(clock), Speech(clock)
+        self.style = style                         # "speech" and "music" are always that
+        self.now = self.music if style == "music" else self.speech
+        self.history = np.zeros(WINDOW)
+        self.heard = []                            # (level, likeness, pitch) of the last steps
+
+    @property
+    def clock(self):
+        return self.music.clock
+
+    @clock.setter
+    def clock(self, value):
+        self.music.clock = self.speech.clock = value
+
+    def step(self, samples):
+        self.history = np.concatenate([self.history[len(samples):], samples])
+        if self.style not in ("speech", "music"):
+            wanted = self.speech if self._is_speech() else self.music
+            if wanted is not self.now:
+                self.now = wanted
+                wanted.resume(np.concatenate([np.zeros(len(samples)), self.history[:-len(samples)]]))
+        return self.now.step(samples)
+
+    def _is_speech(self):
+        """Speech keeps pausing and its pitch glides. Notes are held, and overlap."""
+        alike = autocorrelation(self.history[-1024:])
+        delay = 66 + int(alike[66:300].argmax())
+        level = float(np.sqrt((self.history[-HOP:] ** 2).mean()))
+        self.heard = self.heard[1 - self.MEMORY:] + [(level, alike[delay], np.log2(RATE / delay))]
+        speaking = self.now is self.speech
+        level, alike, pitch = np.array(self.heard).T
+        # The silence before a sound says nothing about it
+        begin = int((level > 0.2 * level.max()).argmax())
+        level, alike, pitch = level[begin:], alike[begin:], pitch[begin:]
+        loud = level > 0.2 * level.max()
+        if level.max() < 0.003:
+            return True                            # better a rough first note than a lost first word
+        if level[-1] < 0.05 * level.max() or loud.sum() < 15:
+            return speaking                        # a pause, or too early to say
+        swing = np.std(np.log(level + 0.02 * level.max()))
+        tuned = (alike > 0.5) & loud
+        tuned = tuned[1:] & tuned[:-1]
+        change = np.abs(np.diff(pitch))[tuned]
+        glide = ((change > 0.004) & (change < 0.08)).mean() if len(change) else 0
+        score = 2 * (swing - 0.8) + 2 * (glide - 0.35) + 2 * (alike[loud].mean() - 0.6)
+        return score > (-0.2 if speaking else 0.2)
+
+
 class Sid:
     """The registers of the C64's SID, through the Ultimate DMA Service."""
 
@@ -279,7 +539,7 @@ def main():
         return
     record = subprocess.Popen(["parec", "--device=desktop.monitor", "--format=s16le", f"--rate={RATE}",
                                "--channels=1", "--latency-msec=20"], stdout=subprocess.PIPE, bufsize=0)
-    converter, clock, sid = Converter(), None, None
+    converter, clock, sid = Converter(style=os.environ.get("SOUND", "on")), None, None
     data, quiet, retry = b"", 0, 0.0
     try:
         while True:

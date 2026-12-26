@@ -116,7 +116,12 @@ To try it, type `mpv` and a file name or web address in the terminal. `P` in mou
 | `in use elsewhere` | another caller is already playing on this C64 |
 | `lost the C64` | the connection broke; it tries again by itself |
 
-**What to expect:** a SID version of the music, not a recording. The SID has three voices, so 50 times a second `c64sid.py` picks the three strongest notes and gives each a triangle, sawtooth or pulse wave, or noise for drums. Clear melodies and chords come out well. Dense music loses its quieter parts, and speech and singing are not understandable.
+**What to expect:** a SID imitation, not a recording. `c64sid.py` tells speech from music by itself and sets the SID 50 times a second:
+
+- **Music** becomes the three strongest notes, each a triangle, sawtooth or pulse wave, or noise for drums. Clear melodies and chords come out well; dense music loses its quieter parts.
+- **Speech** becomes a robot voice, with the SID's filter and noise forming the vowels and consonants. Clear speech can mostly be followed, though some words get lost. Speech over loud music, and singing, are much harder.
+
+If it guesses wrong, set `SOUND=speech` or `SOUND=music`. Speech needs the 8580 type of SID: the filter of a 6581 is too different. The Ultimate's built-in SID can be set to either in its menu.
 
 No program is needed on the C64: the Ultimate writes the notes into the SID's registers (`$D400` to `$D418`) while UltimateTerm runs, and nothing else in memory is touched. Each write pauses the C64 for a moment; if the terminal suffers, switch the sound off with `P` or set `SOUND=off`. Only the first SID is used.
 
@@ -134,7 +139,7 @@ Edit `config.env`, then run `./desktop.sh start`.
 | `IDLE_MINUTES` | 30 | hang up after this long without a key; 0 is never |
 | `BROWSER` | netsurf-gtk | or `epiphany-browser` (GNOME Web) for modern sites, see below; or `firefox-esr`, which is much heavier, wider than the screen and harder to read |
 | `EXTRA_PACKAGES` | none | more Debian packages to install |
-| `SOUND` | on | `off` starts without sound; `P` still switches it on |
+| `SOUND` | on | `off` starts without sound; `P` still switches it on. `speech` or `music` treats everything as that |
 | `C64_ADDRESS` | none | the C64's IP address, for sound |
 | `C64_PASSWORD` | none | the C64 Ultimate's network password, for sound |
 

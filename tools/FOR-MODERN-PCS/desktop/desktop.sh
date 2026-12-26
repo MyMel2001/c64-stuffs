@@ -29,7 +29,7 @@ grep -q '^EXTRA_PACKAGES=' config.env || cat >> config.env <<'CFG'
 EXTRA_PACKAGES=""           # more Debian packages, with spaces between: "nano htop gimp"
 CFG
 grep -q '^SOUND=' config.env || cat >> config.env <<'CFG'
-SOUND=on                    # play the desktop's sound on the C64's SID chip; or off
+SOUND=on                    # the desktop's sound on the C64's SID chip; or off, speech, music
 C64_ADDRESS=""              # the C64's IP address, for sound. Podman needs it; Docker often finds it
 C64_PASSWORD=""             # the C64 Ultimate's "Network Password", if you set one there
 CFG
