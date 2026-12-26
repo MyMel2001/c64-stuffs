@@ -95,7 +95,7 @@ Set `BROWSER=epiphany-browser` in `config.env` and run `./desktop.sh start`. It 
 
 In typing mode, `C=` and `L` goes to the address bar; type an address or something to search for. Scroll with `U` and `N` in mouse mode, with the pointer on the page. `Rd` helps on pages with a cluttered layout. Pictures are still coarse blocks.
 
-It needs roughly 250 to 400 MB of memory for a simple page. Its own sandbox does not work inside the container, so avoid sites you don't trust. The look of pages is set in `config/epiphany/user-stylesheet.css` and `user-javascript.js`.
+It needs roughly 250 to 400 MB of memory for a simple page. Its own sandbox can't work inside the container and is switched off, so avoid sites you don't trust. The look of pages is set in `config/epiphany/user-stylesheet.css` and `user-javascript.js`.
 
 ## Sound
 

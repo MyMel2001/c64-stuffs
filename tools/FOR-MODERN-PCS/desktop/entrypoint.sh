@@ -39,6 +39,9 @@ xrdb -merge /etc/c64desk/Xresources
   # Firefox: a container without capabilities cannot make the namespaces that its
   # sandbox wants, and tabs crash. The rest of the sandbox (seccomp) stays on.
   export MOZ_ASSUME_USER_NS=0
+  # GNOME Web: the same limits stop its sandbox. It notices that under Podman and goes
+  # on without, but under Docker it would stop with an error from "bwrap".
+  export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
   exec dbus-launch --exit-with-session openbox --startup "sh -c 'tint2 -c /etc/c64desk/tint2rc & xterm &'"
 ) &
 
