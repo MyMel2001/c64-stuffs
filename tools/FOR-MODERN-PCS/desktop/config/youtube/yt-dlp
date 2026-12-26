@@ -1,0 +1,26 @@
+#!/opt/yt-dlp/bin/python
+"""yt-dlp: the one in the image, or the one that "youtube --update" put in the home
+folder if that is newer. mpv uses this too."""
+import os
+import re
+import sys
+import sysconfig
+
+HOME_COPY = os.path.expanduser("~/.local/share/yt-dlp")
+
+
+def version(folder):
+    try:
+        with open(os.path.join(folder, "yt_dlp", "version.py")) as f:
+            return [int(n) for n in re.search(r"__version__ = '([\d.]+)'", f.read())[1].split(".")]
+    except (OSError, TypeError):
+        return []
+
+
+if version(HOME_COPY) > version(sysconfig.get_path("purelib")):
+    sys.path.insert(0, HOME_COPY)
+os.environ["PATH"] = "/opt/yt-dlp/bin:" + os.environ.get("PATH", "")      # for deno
+
+import yt_dlp                                                             # noqa: E402
+
+sys.exit(yt_dlp.main())

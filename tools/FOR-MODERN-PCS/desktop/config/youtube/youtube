@@ -1,0 +1,370 @@
+#!/usr/bin/python3
+"""Search YouTube and play videos with mpv, on a screen of 39x22 characters.
+
+    youtube                 asks what to search for
+    youtube big buck bunny  searches for that
+    youtube ADDRESS         plays that
+
+How videos are played (the lowest quality, few frames) is set in /etc/mpv.
+"""
+import curses
+import json
+import os
+import re
+import select
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unicodedata
+
+AT_ONCE = 20                                   # results to ask for in one go
+HOME_COPY = os.path.expanduser("~/.local/share/yt-dlp")     # see the yt-dlp script
+HELP = """\
+Cursor keys    choose a video
+RETURN         play it
+A              play only its sound
+S              search again
+U              update, if videos
+               stop working
+Q              quit
+
+While a video plays:
+
+SPACE          pause
+left, right    back, forward 5 sec.
+down, up       back, forward 1 min.
+9 and 0        quieter, louder
+Q              back to the list"""
+
+
+def plain(text):
+    """The nearest text in ASCII: the font has nothing else."""
+    for old, new in ("\u2018'", "\u2019'", '\u201c"', '\u201d"', "\u2013-", "\u2014-", "\uff5c|", "\u00dfs"):
+        text = text.replace(old, new)
+    text = (c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return " ".join("".join(c if " " <= c <= "~" else " " for c in text).split())
+
+
+def title(video):
+    text = plain(video.get("title") or "")
+    # what is left of a title in another alphabet may be only a number or a dash
+    return text if re.search("[A-Za-z]{2}", text) else (text + " (not in Latin letters)").strip()
+
+
+def about(video):
+    """Length, views and channel in one line"""
+    if video.get("live_status") == "is_live":
+        length = "LIVE"
+    else:
+        s = int(video.get("duration") or 0)
+        length = f"{s // 3600}:{s // 60 % 60:02}:{s % 60:02}" if s >= 3600 else f"{s // 60}:{s % 60:02}"
+        length = length if s else "?"
+    views = video.get("view_count") or 0
+    for size, unit in ((10 ** 9, "B"), (10 ** 6, "M"), (1000, "K"), (1, "")):
+        if views >= size:
+            views = f"{views // size}{unit}"
+            break
+    who = plain(video.get("channel") or video.get("uploader") or "")
+    return " ".join(str(part) for part in (length, f"{views} views" if views else "", who) if part)
+
+
+def is_address(text):
+    return bool(re.match(r"(https?://|(www\.|m\.)?youtube\.com/|youtu\.be/)\S+$", text))
+
+
+def reason(text):
+    """The last error in the output of yt-dlp or mpv, for people"""
+    if "resolve" in text:                      # a name such as www.youtube.com
+        return "There is no internet connection."
+    errors = re.findall(r"ERROR: *(.+)", text)
+    if not errors:
+        return ""
+    error = re.sub(r"^\[[^]]*\] *(\S{11}: *)?", "", errors[-1])
+    return plain(re.split(r"\. |; |\(caused by| Use --", error)[0])
+
+
+class App:
+    def __init__(self, window):
+        self.window = window
+        self.query, self.videos, self.chosen, self.top = "", [], 0, 0
+        self.message, self.all, self.places = "", False, {}
+        curses.curs_set(0)
+        curses.use_default_colors()
+        for n, (ink, back) in enumerate(((curses.COLOR_BLACK, curses.COLOR_CYAN),
+                                         (curses.COLOR_BLACK, curses.COLOR_YELLOW),
+                                         (curses.COLOR_GREEN, -1), (curses.COLOR_RED, -1)), 1):
+            curses.init_pair(n, ink, back)
+        self.BAR, self.CHOSEN, self.INFO, self.ERROR = (curses.color_pair(n) for n in range(1, 5))
+        curses.mouseinterval(0)
+        curses.mousemask(curses.BUTTON1_PRESSED | curses.BUTTON4_PRESSED | curses.BUTTON5_PRESSED)
+
+    # ---- drawing
+    def put(self, y, x, text, look=0):
+        h, w = self.window.getmaxyx()
+        if 0 <= y < h and x < w:
+            # writing the last place of the screen would scroll it
+            self.window.insstr(y, x, text[:w - x], look)
+
+    def bar(self, y, text):
+        self.put(y, 0, (" " + text).ljust(self.window.getmaxyx()[1]), self.BAR)
+
+    def frame(self, bottom):
+        self.window.erase()
+        self.bar(0, "YouTube" + (": " + self.query if self.query else ""))
+        self.bar(self.window.getmaxyx()[0] - 1, bottom)
+
+    def page(self, text, bottom, look=0):
+        """A page of text, wrapped. Returns the row below it."""
+        self.frame(bottom)
+        w, y = self.window.getmaxyx()[1], 2
+        for line in text.split("\n"):
+            for part in textwrap.wrap(line, w - 2) or [""]:
+                self.put(y, 1, part, look)
+                y += 1
+        self.window.refresh()
+        return y
+
+    def block(self, n):
+        """The lines of one result: up to two for the title, one about it"""
+        w = self.window.getmaxyx()[1] - 2
+        video = self.videos[n]
+        return textwrap.wrap(title(video), w, max_lines=2, placeholder="...") + ["  " + about(video)[:w - 2]]
+
+    def list(self):
+        self.frame("RETURN play  A sound  S search  ? help"[:self.window.getmaxyx()[1] - 1])
+        h = self.window.getmaxyx()[0] - 2
+        self.top = min(self.top, self.chosen)
+        while sum(len(self.block(n)) for n in range(self.top, self.chosen + 1)) > h:
+            self.top += 1
+        self.places, y, n = {}, 1, self.top
+        while n < len(self.videos) and y + len(lines := self.block(n)) <= h + 1:
+            for i, line in enumerate(lines):
+                look = self.CHOSEN if n == self.chosen else self.INFO if i == len(lines) - 1 else 0
+                text = " " + line
+                self.put(y, 0, text.ljust(self.window.getmaxyx()[1]) if n == self.chosen else text, look)
+                self.places[y] = n
+                y += 1
+            n += 1
+        if self.message:
+            self.bar(h + 1, self.message)
+        self.window.refresh()
+
+    # ---- input
+    def key(self):
+        """One key, as text ("a", "up", "\\n"), or ("click", row)"""
+        while True:
+            try:
+                k = self.window.get_wch()
+            except KeyboardInterrupt:
+                return "\x1b"
+            except curses.error:
+                continue
+            if k == curses.KEY_MOUSE:
+                try:
+                    _, _, y, _, state = curses.getmouse()
+                except curses.error:
+                    continue
+                if state & curses.BUTTON4_PRESSED:
+                    return "up"
+                if state & curses.BUTTON5_PRESSED:
+                    return "down"
+                if state & curses.BUTTON1_PRESSED:
+                    return "click", y
+                continue
+            names = {curses.KEY_UP: "up", curses.KEY_DOWN: "down", curses.KEY_PPAGE: "pageup",
+                     curses.KEY_NPAGE: "pagedown", curses.KEY_HOME: "home", curses.KEY_END: "end",
+                     curses.KEY_BACKSPACE: "\b", curses.KEY_DC: "\b", curses.KEY_ENTER: "\n",
+                     curses.KEY_RESIZE: "resize", "\x7f": "\b", "\r": "\n"}
+            k = names.get(k, k)
+            if isinstance(k, str):
+                return k
+
+    def wait(self, text, look=0):
+        self.page(text, "Press a key", look)
+        curses.flushinp()
+        while self.key() == "resize":
+            pass
+
+    def ask(self):
+        """A line of text; None if the user changed their mind"""
+        text = ""
+        while True:
+            y = self.page("Search for, or an address:", "RETURN search  F2 " + ("back" if self.videos else "quit"))
+            w = self.window.getmaxyx()[1] - 4
+            self.put(y + 1, 1, "> " + text[-w + 1:] + "_", curses.A_BOLD)
+            if not self.videos:
+                for i, line in enumerate(("On the C64, the left arrow key swaps", "between typing and the mouse.")):
+                    self.put(y + 4 + i, 1, line, self.INFO)
+            self.window.refresh()
+            k = self.key()
+            if k == "\n" and text.strip():
+                return text.strip()
+            if k == "\x1b" or k == "\n":
+                return None
+            if k == "\b":
+                text = text[:-1]
+            elif k == "\x15":
+                text = ""
+            elif isinstance(k, str) and len(k) == 1 and k.isprintable():
+                text += k
+
+    # ---- doing things
+    def search(self, query):
+        """Results appear while they come in. RUN/STOP or F2 stops it."""
+        self.query, self.videos, self.chosen, self.top, self.all = plain(query), [], 0, 0, False
+        self.more(query)
+
+    def more(self, query=None):
+        if query:
+            self.asked = query
+        have = len(self.videos)
+        self.message = "Searching...  F2 stops"
+        if have:
+            self.list()
+        else:
+            self.page("Searching...", "F2 stops")
+        with tempfile.TemporaryFile("w+") as errors:
+            job = subprocess.Popen(["yt-dlp", "--ignore-config", "--flat-playlist", "-j", "-I", f"{have + 1}:",
+                                    f"ytsearch{have + AT_ONCE}:{self.asked}"],
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors)
+            stopped, rest = False, b""
+            while True:
+                ready = select.select([job.stdout, 0], [], [])[0]
+                if 0 in ready and self.key() in ("\x1b", "q"):
+                    stopped = True
+                    break
+                if job.stdout in ready:
+                    data = os.read(job.stdout.fileno(), 65536)
+                    if not data:
+                        break
+                    *lines, rest = (rest + data).split(b"\n")
+                    self.videos += [json.loads(line) for line in lines if line.startswith(b"{")]
+                    if self.videos:
+                        self.list()
+            if stopped:
+                job.terminate()
+            job.stdout.close()
+            failed = job.wait() != 0 and not stopped
+            errors.seek(0)
+            why = reason(errors.read())
+        self.message = ""
+        self.all = not stopped and not failed and len(self.videos) < have + AT_ONCE
+        if failed and len(self.videos) == have:
+            self.trouble("The search did not work.", why)
+        elif not self.videos and not stopped:
+            self.wait("Nothing found.")
+
+    def trouble(self, what, why):
+        self.wait(what + "\n\n" + (why + "\n\n" if why else "") +
+                  "If YouTube keeps failing, press U in the list, or type "
+                  "\"youtube --update\", to update yt-dlp.", self.ERROR)
+
+    def play(self, address, name="", sound=False):
+        """mpv takes over the terminal, and opens a window for a picture"""
+        address = address if "://" in address else "https://" + address
+        words = textwrap.wrap(name or address, 37, max_lines=3, placeholder="...")
+        curses.endwin()
+        print("\033[H\033[2J\n " + "\n ".join(words) + "\n\n Loading, about 10 seconds...\n\n"
+              " SPACE pauses, cursor keys jump,\n 9 and 0 change the volume, Q stops.\n", flush=True)
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "log")
+            command = ["mpv", "--msg-level=all=no,statusline=status", f"--log-file={log}"]
+            if name:                           # as much as fits in the title bar
+                short = [re.sub(r"[${}]", "", name)[:n] for n in (26, 19)]
+                command.append("--title=${?pause==no:${time-pos} %s}${?pause==yes:Paused ${time-pos} %s}" % (*short,))
+            command += ["--no-video", "--ytdl-format=ba[abr<=80]/ba/b"] if sound else []
+            job = subprocess.Popen(command + ["--", address])
+            while True:
+                try:
+                    code = job.wait()
+                    break
+                except KeyboardInterrupt:      # RUN/STOP: mpv got it too, and stops
+                    pass
+            with open(log, errors="replace") as f:
+                why = reason(f.read())
+        self.window.clear()
+        self.window.refresh()
+        curses.flushinp()
+        if code == 2 or (code == 1 and why):
+            self.trouble("This video could not be played.", why)
+
+    def update(self):
+        self.page("Updating yt-dlp...", "Please wait")
+        error = update()
+        self.wait(error or f"yt-dlp is now version {version()}.", self.ERROR if error else 0)
+
+    # ---- the program
+    def run(self, words):
+        if words:
+            if is_address(words):
+                self.play(words)
+            else:
+                self.search(words)
+        while True:
+            if not self.videos:
+                words = self.ask()
+                if not words:
+                    return
+                self.play(words) if is_address(words) else self.search(words)
+                continue
+            self.list()
+            k, last = self.key(), len(self.videos) - 1
+            if isinstance(k, tuple):           # a click plays a video, like RETURN
+                if k[1] not in self.places:
+                    continue
+                self.chosen, k = self.places[k[1]], "\n"
+                self.list()
+            k = k.lower()
+            if k == "down" and self.chosen == last and not self.all:
+                self.more()
+                self.chosen = min(self.chosen + 1, len(self.videos) - 1)
+            elif k in ("up", "down", "pageup", "pagedown", "home", "end"):
+                step = {"up": -1, "down": 1, "pageup": -5, "pagedown": 5, "home": -last, "end": last}[k]
+                self.chosen = max(0, min(last, self.chosen + step))
+            elif k in ("\n", " ", "a"):
+                video = self.videos[self.chosen]
+                self.play("https://www.youtube.com/watch?v=" + video["id"], title(video), k == "a")
+            elif k in ("s", "/"):
+                words = self.ask()
+                if words:
+                    self.play(words) if is_address(words) else self.search(words)
+            elif k == "u":
+                self.update()
+            elif k == "?":
+                self.wait(HELP)
+            elif k in ("q", "\x1b"):
+                return
+
+
+def version():
+    run = subprocess.run(["yt-dlp", "--version"], capture_output=True, text=True)
+    return run.stdout.strip() or "?"
+
+
+def update():
+    """Put the newest yt-dlp in the home folder, which is kept. Returns what went wrong."""
+    new = HOME_COPY + ".new"
+    shutil.rmtree(new, ignore_errors=True)
+    run = subprocess.run(["/opt/yt-dlp/bin/pip", "install", "--quiet", "--no-cache-dir", "--no-input",
+                          "--disable-pip-version-check", "--target", new, "yt-dlp[default]"],
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    if run.returncode:
+        shutil.rmtree(new, ignore_errors=True)
+        return "The update did not work.\n\n" + reason(run.stderr)
+    shutil.rmtree(HOME_COPY, ignore_errors=True)
+    os.rename(new, HOME_COPY)
+    return ""
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+    elif sys.argv[1:] == ["--update"]:
+        print("Updating yt-dlp...")
+        sys.exit(update() or print("yt-dlp is now version", version()))
+    else:
+        os.environ.setdefault("ESCDELAY", "50")
+        curses.wrapper(lambda window: App(window).run(" ".join(sys.argv[1:]).strip()))
+        print("\033[H\033[2J", end="")          # what play() wrote

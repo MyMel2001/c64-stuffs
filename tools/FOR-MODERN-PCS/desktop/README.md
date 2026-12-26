@@ -97,6 +97,30 @@ In typing mode, `C=` and `L` goes to the address bar; type an address or somethi
 
 It needs roughly 250 to 400 MB of memory for a simple page. Its own sandbox can't work inside the container and is switched off, so avoid sites you don't trust. The look of pages is set in `config/epiphany/user-stylesheet.css` and `user-javascript.js`.
 
+## YouTube
+
+**YouTube** in the programs menu, `Tube` in the taskbar, or `youtube` in the terminal searches YouTube and plays videos without a web browser. A video needs about 250 MB of memory in total and little of the processor, so use this instead of YouTube in Firefox.
+
+Type what to search for in typing mode, then:
+
+| Key | In the list | While playing |
+| --- | --- | --- |
+| cursor up / down | choose a video | forward / back 1 minute |
+| cursor left / right | | back / forward 5 seconds |
+| RETURN | play | |
+| space | play | pause |
+| `A` | play only the sound | |
+| `S` | search again | |
+| `9` / `0` | | quieter / louder |
+| `U` | update yt-dlp | |
+| `Q` | quit | back to the list |
+
+In mouse mode, a click on a video plays it, a click on the picture pauses, and `U` / `N` scroll the list. You can also give an address: `youtube https://youtu.be/...`.
+
+Videos play in YouTube's smallest size, 144p, which is still more than the C64 can show. The C64 draws a picture whenever the last one is complete, about one a second at the normal `BYTES_PER_SEC`. The time is in the title bar.
+
+YouTube changes often, and then older versions of [yt-dlp](https://github.com/yt-dlp/yt-dlp), which fetches the videos, stop working. If that happens, press `U` in the list or type `youtube --update`. The new version is kept in the desktop's home folder. YouTube sometimes refuses servers by asking for a sign-in; nothing here gets around that. `mpv` and an address plays videos of other sites in the same way. The settings are in `config/youtube/mpv.conf`.
+
 ## Sound
 
 What programs in the desktop play is turned into SID music while you listen. To set it up:

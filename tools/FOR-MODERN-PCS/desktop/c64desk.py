@@ -879,6 +879,8 @@ class Session:
         self.changed = 0.0
         self.typed = 0.0
         self.base = None
+        self.moves = []                        # large changes lately, as (time, box)
+        self.read_moving = 0.0
 
     # ---- view
     def cell(self):
@@ -1182,11 +1184,13 @@ class Session:
             self.typed = 0.0                   # a window opened: that was not typing
         if self.typing and now - self.typed < 0.6:
             # Keep the place being typed at in view: small changes just after a key
-            small = [d for d in damage if d[2] <= 64 and d[3] <= 40]
+            # (the taskbar, at the bottom, changes when a key opens or closes a window)
+            small = [d for d in damage if d[2] <= 64 and d[3] <= 40 and d[1] < self.vnc.h - 16]
             if small:
                 x, y, w, h = small[-1]
                 self.follow(x + w // 2, y + h // 2)
         view = (serial, self.vx, self.vy, self.zoom)
+        moving = self.moving(damage, now)
         if self.help:
             screen.blank()
             colour = WHITE
@@ -1195,11 +1199,21 @@ class Session:
                 screen.text(r, 0, line.strip("\x01\x02"), colour)
             self.drawn = None
             return STATUS_ROW, 0
-        if self.text and view != self.read and self.changed_view(view, now):
+        if self.text and moving:
+            # Reading a video would keep the processor busy for nothing; read around it
+            if now - self.read_moving > 5:
+                self.read_moving, still = now, fb.copy()
+                x0, y0, x1, y1 = moving
+                still[y0:y1, x0:x1] = 0
+                self.reader.submit(still, self.box(), self.fonts.read(still, self.box()))
+        elif self.text and view != self.read and self.changed_view(view, now):
             self.reader.submit(fb, self.box(), self.fonts.read(fb, self.box()))
             self.read = view
         state = (view, self.reader.version)
-        if state != self.drawn:
+        # In a video, send one whole picture before taking the next. Otherwise the C64
+        # would show strips of several, since it can't draw them all.
+        wait = moving and self.drawn and self.drawn[0][1:] == view[1:] and screen.pending()
+        if state != self.drawn and not wait:
             self.drawn = state
             self.base = self.render(fb)
         screen.want = [list(row) for row in self.base] + [screen.want[STATUS_ROW]]
@@ -1211,6 +1225,19 @@ class Session:
         if inside:
             screen.want[row][col] = (0x2B, 1, LRED if self.held else YELLOW)
         return row, col
+
+    def moving(self, damage, now):
+        """The box (x0, y0, x1, y1) of a video in view: a large part of the view that
+        changes again and again. None if there is none."""
+        x0, y0, x1, y1 = self.box()
+        seen = [(max(x, x0), max(y, y0), min(x + w, x1), min(y + h, y1)) for x, y, w, h in damage]
+        seen = [b for b in seen if b[0] < b[2] and b[1] < b[3]]
+        self.moves = [m for m in self.moves if now - m[0] < 2]
+        if sum((b[2] - b[0]) * (b[3] - b[1]) for b in seen) > (x1 - x0) * (y1 - y0) / 5:
+            self.moves.append((now, [f(b[i] for b in seen) for i, f in enumerate((min, min, max, max))]))
+        if len(self.moves) < 5:
+            return None
+        return [f(m[1][i] for m in self.moves) for i, f in enumerate((min, min, max, max))]
 
     def changed_view(self, view, now):
         """True once the view has been still for a moment, or for 2 s at most."""

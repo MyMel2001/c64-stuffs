@@ -15,7 +15,7 @@ border_width = 0
 background_color = #bfce72 100
 border_color = #bfce72 100
 
-panel_items = PPPPT
+panel_items = PPPPPT
 panel_monitor = all
 panel_position = bottom center horizontal
 panel_size = 100% 16
@@ -72,6 +72,14 @@ button_background_id = 2
 button = new
 button_text = Web
 button_lclick_command = c64-browser
+button_font = Terminus Bold 12
+button_font_color = #000000 100
+button_padding = 20 0
+button_background_id = 2
+
+button = new
+button_text = Tube
+button_lclick_command = xterm -title YouTube -e youtube
 button_font = Terminus Bold 12
 button_font_color = #000000 100
 button_padding = 20 0

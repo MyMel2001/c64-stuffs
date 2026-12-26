@@ -24,6 +24,16 @@ RUN [ -z "$EXTRA_PACKAGES" ] || { apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $EXTRA_PACKAGES \
  && rm -rf /var/lib/apt/lists/*; }
 
+# YouTube: Debian's yt-dlp is too old for it. The current one needs deno, which is not
+# made for every processor; without it fewer videos work.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv \
+ && rm -rf /var/lib/apt/lists/* \
+ && python3 -m venv /opt/yt-dlp \
+ && /opt/yt-dlp/bin/pip install --no-cache-dir "yt-dlp[default]" \
+ && { /opt/yt-dlp/bin/pip install --no-cache-dir deno || echo "no deno for this processor"; } \
+ && chmod -R a+rX /opt/yt-dlp
+
 # GNOME Web, if it is installed: a font, icons and a style for the C64's screen
 COPY --chmod=755 config/epiphany/ /etc/c64desk/epiphany/
 RUN command -v epiphany-browser >/dev/null || exit 0; set -e; cd /etc/c64desk/epiphany \
@@ -44,6 +54,8 @@ COPY --chmod=755 config/gtk-settings.ini /etc/gtk-3.0/settings.ini
 COPY --chmod=755 config/themes/ /usr/share/themes/
 COPY --chmod=755 config/asound.conf /etc/asound.conf
 COPY --chmod=755 config/home/ /etc/c64desk/home/
+COPY --chmod=755 config/youtube/mpv.conf config/youtube/input.conf /etc/mpv/
+COPY --chmod=755 config/youtube/youtube config/youtube/yt-dlp /usr/local/bin/
 COPY --chmod=755 config/mousepad.gschema.override /usr/share/glib-2.0/schemas/99_c64.gschema.override
 COPY --chmod=755 config/titlebuttons.py /opt/c64desk/
 RUN glib-compile-schemas /usr/share/glib-2.0/schemas && python3 /opt/c64desk/titlebuttons.py
