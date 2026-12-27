@@ -1,0 +1,5 @@
+#!/bin/sh
+# Claude Desktop's own sandbox can't work inside this container, and without this option
+# it stops at once. Links that open it, such as the one that ends a login, come here too.
+# setsid: it runs a shell at the start, which would be stopped after "claude-desktop &".
+exec setsid /usr/bin/claude-desktop --no-sandbox "$@"

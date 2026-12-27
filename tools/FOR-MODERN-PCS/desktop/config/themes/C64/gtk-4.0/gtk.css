@@ -47,4 +47,9 @@ progressbar progress { background-color: #55a049; min-height: 2px; }
 .heading, .title-1, .title-2, .title-3, .title-4 { font-weight: bold; }
 button:hover, button:active, button:checked, row:hover, row:selected, modelbutton:hover, modelbutton:selected,
 text > selection, tab:selected { background-color: #bfce72; color: #000000; }
+/* where the Tab key is */
+button:focus-visible, headerbar button:focus-visible, .toolbar button:focus-visible, .top-bar button:focus-visible,
+.bottom-bar button:focus-visible, tabbar button:focus-visible, popover button:focus-visible, modelbutton:focus-visible,
+menubutton:focus-visible > button, tab:focus-visible, row:focus-visible, switch:focus-visible, check:focus-visible {
+  background-color: #ffffff; color: #000000; }
 *:disabled { color: #505050; }

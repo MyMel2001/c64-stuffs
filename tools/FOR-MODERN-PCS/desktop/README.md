@@ -50,18 +50,19 @@ The status bar on the last line shows the mode. The **left arrow key** (`←`, a
 
 ### Typing mode
 
-Keys go to the program. The C64 has no key for some characters:
+Keys go to the program. F2 and F4 also work in mouse mode. The C64 has no key for some characters:
 
 | C64 key | Sends | C64 key | Sends |
 | --- | --- | --- | --- |
 | F2 | Esc | £ | `\` |
-| F4 | Tab | shift and + | `{` |
+| F4, C= and +, or CTRL-I | Tab | shift and + | `{` |
 | F8 | (changes the zoom) | C= and - | `}` |
 | C= and a letter | Ctrl and the letter | shift and - | <code>&#124;</code> |
 | C= and 1 to 8 | F1 to F8 | C= and @ | `_` |
 | CLR | End | ↑ | `^` |
 | INST | Delete | π (shift and ↑) | `~` |
 | RUN/STOP | Ctrl-C | shift and @ | `` ` `` |
+| shift and £ | Shift-Tab (back) | | |
 
 UltimateTerm keeps F1, F3, F5, F6 and F7 for itself: F7 disconnects. Don't press F6, which switches its character set; if the screen is garbled, press F6 again and then F in mouse mode.
 
@@ -121,6 +122,10 @@ Videos play in YouTube's smallest size, 144p, which is still more than the C64 c
 
 YouTube changes often, and then older versions of [yt-dlp](https://github.com/yt-dlp/yt-dlp), which fetches the videos, stop working. If that happens, press `U` in the list or type `youtube --update`. The new version is kept in the desktop's home folder. YouTube sometimes refuses servers by asking for a sign-in; nothing here gets around that. `mpv` and an address plays videos of other sites in the same way. The settings are in `config/youtube/mpv.conf`.
 
+## Claude Desktop
+
+Type `claude-desktop &` in the terminal. The first start takes about half a minute. To log in, use GNOME Web as the browser: at the end it asks what to open the link with. Press F4 until `Open` turns white, then RETURN, or click it. Claude Desktop's own sandbox can't work inside the container and is switched off. It may ask for a new password for its key storage; that is one you make up.
+
 ## Sound
 
 What programs in the desktop play is turned into SID music while you listen. To set it up:
@@ -177,7 +182,7 @@ EXTRA_PACKAGES="nano htop"
 
 The image is then rebuilt with them. If a name is wrong, the build stops with apt's error and a desktop that is already running keeps running. Start the programs by typing their name in the terminal; add `&` for ones with a window, as in `gimp &`. Terminal programs look best, as they use a font that is read exactly.
 
-Packages have to be listed here because there is no root access inside the desktop, so `apt install` does not work there.
+`sudo` works in the desktop without a password, so you can also try a program with `sudo apt update` and `sudo apt install nano`. That lasts until the next `./desktop.sh start`, which makes a new container; only `/home/c64` is kept. List the packages here to have them for good.
 
 Set `ENGINE=docker` or `ENGINE=podman` in front of the command to choose one; otherwise Docker is used if you have access to it.
 
@@ -187,7 +192,7 @@ Point a VNC viewer at `127.0.0.1:5964`. You and the C64 share the same desktop, 
 
 ## Security
 
-Telnet, VNC and the Ultimate's network password are not encrypted, so anyone on the path can read the password and everything you do. **Keep port 6464 on your home network; do not forward it on your router.** Whoever logs in gets a shell in the container and can reach your network from it. The container runs as an ordinary user without root capabilities, and none of your files are visible in it.
+Telnet, VNC and the Ultimate's network password are not encrypted, so anyone on the path can read the password and everything you do. **Keep port 6464 on your home network; do not forward it on your router.** Whoever logs in gets a shell in the container and can reach your network from it. Programs in the container run as an ordinary user, but `sudo` makes anyone who logs in root inside it. `desktop.sh` allows root there only the six capabilities that `sudo` and `apt` need, and none of your files are visible in the container. Take `$SUDO_NEEDS` out of `desktop.sh` and add `--security-opt no-new-privileges` if you do not need `sudo`.
 
 ## Testing
 

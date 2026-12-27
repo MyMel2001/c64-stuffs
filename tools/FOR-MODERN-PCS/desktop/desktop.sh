@@ -65,6 +65,9 @@ build() {
 built_with() {
   "$ENGINE" image inspect --format '{{ index .Config.Labels "c64desk.options" }}' "$NAME" 2>/dev/null
 }
+# The least that "sudo" and "sudo apt install" work with inside the container
+SUDO_NEEDS="--cap-add SETUID --cap-add SETGID --cap-add AUDIT_WRITE
+  --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER"
 stop() { "$ENGINE" rm -f "$NAME" >/dev/null 2>&1 || true; }
 start() {
   [ "$(built_with)" = "$OPTIONS" ] || build
@@ -76,7 +79,7 @@ start() {
     -e GEOMETRY="$GEOMETRY" \
     -e BYTES_PER_SEC="$BYTES_PER_SEC" -e IDLE_MINUTES="$IDLE_MINUTES" \
     -v "$NAME-home:/home/c64" \
-    --cap-drop ALL --security-opt no-new-privileges \
+    --cap-drop ALL $SUDO_NEEDS \
     --memory 2g --pids-limit 512 --shm-size 256m \
     "$NAME" >/dev/null
   echo "Running with $ENGINE."

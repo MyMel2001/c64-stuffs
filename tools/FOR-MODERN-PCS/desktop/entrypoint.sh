@@ -42,6 +42,8 @@ xrdb -merge /etc/c64desk/Xresources
   # GNOME Web: the same limits stop its sandbox. It notices that under Podman and goes
   # on without, but under Docker it would stop with an error from "bwrap".
   export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
+  # The question which program opens a link, in a size that fits the C64's screen
+  export G_RESOURCE_OVERLAYS=/org/freedesktop/portal/desktop/gtk=/etc/c64desk/portal
   exec dbus-launch --exit-with-session openbox --startup "sh -c 'tint2 -c /etc/c64desk/tint2rc & xterm &'"
 ) &
 

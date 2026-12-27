@@ -27,6 +27,11 @@ menu separator { min-height: 0; }
 toolbar button { padding: 0 4px; min-height: 16px; }
 
 button { background-color: #67b6bd; color: #000000; padding: 0 8px; min-height: 16px; }
+button:disabled { background-color: #505050; color: #000000; }
+headerbar { background-color: #7869c4; color: #000000; min-height: 16px; }
+headerbar .title { color: #000000; }
+decoration { margin: 0; }
+list row { padding: 0; min-height: 16px; }
 entry { background-color: #ffffff; color: #000000; padding: 0 4px; min-height: 16px; caret-color: #0000ff; }
 textview, textview text { caret-color: #bfce72; }
 notebook > header tab { padding: 0 8px; min-height: 16px; }
@@ -48,4 +53,8 @@ scale slider { background-color: #ffffff; min-width: 8px; min-height: 8px; }
 
 *:selected, selection, menuitem:hover, menuitem:hover > label, button:hover, button:active,
 button:checked, notebook > header tab:checked { background-color: #bfce72; color: #000000; }
+/* where the Tab key is */
+button:focus, check:focus, radio:focus, notebook > header tab:focus { background-color: #ffffff; color: #000000; }
+button:focus label, button:focus:hover label, button:active label { color: #000000; }
+entry:focus { background-color: #94e089; }
 *:selected > *, menuitem:hover > * { background-color: transparent; color: #000000; }

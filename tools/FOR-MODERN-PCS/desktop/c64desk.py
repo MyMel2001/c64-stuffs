@@ -210,6 +210,8 @@ TYPE_KEYS = {
     UP: [K_UP], DOWN: [K_DOWN], LEFT: [K_LEFT], RIGHT: [K_RIGHT],
     HOME: [K_HOME], CLR: [K_END], 0xA0: [0x20], 0x03: [K_CTRL, ord("c")],
     0x89: [K_ESCAPE], 0x8A: [K_TAB],                    # F2, F4
+    0x09: [K_TAB], 0xA6: [K_TAB],                       # CTRL-I, C= +
+    0xA9: [K_SHIFT, K_TAB],                             # shift-pound: Tab backwards
     0x5C: [ord("\\")], 0x5E: [ord("^")],                # pound, up arrow
     0xDB: [ord("{")], 0xDD: [ord("|")], 0xDC: [ord("}")],   # shift +, shift -, C= -
     0xA4: [ord("_")], 0xBA: [ord("`")], 0xDE: [ord("~")],   # C= @, shift @, pi
@@ -807,7 +809,7 @@ Q hang up
 \x01TYPING MODE\x02
 The left arrow key (above CTRL) swaps
 the two modes.
-F2 is ESC, F4 is TAB, F8 is zoom.
+F2 is ESC, F4 is TAB (or C=+, CTRL I).
 C= and a letter is CTRL and the letter.
 C= and 1-8 is F1-F8.
 pound \\  shift+ {  C=- }  shift- |
@@ -877,7 +879,7 @@ class Session:
         self.vx = self.vy = 0
         self.drawn = self.read = None          # what the last redraw / OCR was for
         self.changed = 0.0
-        self.typed = 0.0
+        self.typed = self.tabbed = 0.0
         self.base = None
         self.moves = []                        # large changes lately, as (time, box)
         self.read_moving = 0.0
@@ -937,11 +939,12 @@ class Session:
             self.typing = not self.typing
         elif b == 0x8C:                        # F8
             self.set_zoom(self.zoom - 1 if self.zoom else 2)
-        elif self.typing:
+        elif self.typing or b in (0x89, 0x8A, 0xA6, 0xA9):     # Esc and Tab in both modes
             syms = type_key(b)
             if syms:
                 self.vnc.keys(syms)
                 self.typed = time.monotonic()
+                self.tabbed = self.typed if K_TAB in syms else 0.0
         else:
             self.mouse_key(b)
         return True
@@ -1189,6 +1192,14 @@ class Session:
             if small:
                 x, y, w, h = small[-1]
                 self.follow(x + w // 2, y + h // 2)
+        if now - self.tabbed < 0.6:
+            # Tab may choose a button or a link that is out of view
+            x0, y0, x1, y1 = self.box()
+            for x, y, w, h in damage:
+                if w <= 320 and h <= 40 and y < self.vnc.h - 16 and (
+                        x + w // 2 >= x1 or x + w // 2 < x0 or y + h // 2 >= y1 or y + h // 2 < y0):
+                    self.follow(x + w // 2, y + h // 2)
+                    break
         view = (serial, self.vx, self.vy, self.zoom)
         moving = self.moving(damage, now)
         if self.help:

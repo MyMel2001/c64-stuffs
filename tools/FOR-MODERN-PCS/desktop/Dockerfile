@@ -10,7 +10,7 @@ RUN apt-get update \
       tigervnc-standalone-server tigervnc-tools \
       openbox tint2 dbus-x11 xterm x11-xserver-utils \
       pulseaudio pulseaudio-utils libasound2-plugins mpv \
-      pcmanfm mousepad bc libglib2.0-bin \
+      pcmanfm mousepad bc libglib2.0-bin desktop-file-utils xdg-utils \
       fonts-dejavu-core fonts-terminus-otb xfonts-terminus \
       python3 python3-numpy python3-pil python3-pycryptodome \
       python3-tesserocr tesseract-ocr-eng xfonts-base \
@@ -68,6 +68,8 @@ COPY --chmod=755 config/asound.conf /etc/asound.conf
 COPY --chmod=755 config/home/ /etc/c64desk/home/
 COPY --chmod=755 config/youtube/mpv.conf config/youtube/input.conf /etc/mpv/
 COPY --chmod=755 config/youtube/youtube config/youtube/yt-dlp /usr/local/bin/
+COPY --chmod=755 config/portal/ /etc/c64desk/portal/
+COPY --chmod=755 config/claude-desktop /usr/local/bin/
 COPY --chmod=755 config/mousepad.gschema.override /usr/share/glib-2.0/schemas/99_c64.gschema.override
 COPY --chmod=755 config/titlebuttons.py /opt/c64desk/
 RUN glib-compile-schemas /usr/share/glib-2.0/schemas && python3 /opt/c64desk/titlebuttons.py
