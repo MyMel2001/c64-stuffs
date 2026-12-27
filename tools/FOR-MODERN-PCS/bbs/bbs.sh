@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# bbs.sh - a telnet bulletin board for macOS and Linux (ncat + bash + awk)
+# bbs.sh - a telnet bulletin board for macOS and Linux (bash + awk + perl)
 #
 #   bash bbs.sh            start listening (creates any missing files first)
-#   bash bbs.sh session    internal: ncat runs this once per caller
+#   bash bbs.sh session    internal: listen.pl runs this once per caller
 #
-# Needs: ncat (nmap), awk, perl, curl, jq.   Optional: Ollama, for the sysop bot.
+# Needs: awk, perl, curl, jq.   Optional: Ollama, for the sysop bot.
 
 export LC_ALL=C
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -871,9 +871,9 @@ session_main() {
 # ============================================================ server
 start_server() {
   local tool
-  for tool in ncat awk perl curl jq; do
+  for tool in awk perl curl jq; do
     command -v "$tool" >/dev/null 2>&1 || {
-      echo "Missing '$tool'. macOS: brew install nmap jq   |   Debian/Ubuntu: apt install ncat jq curl" >&2
+      echo "Missing '$tool'. macOS: brew install jq   |   Debian/Ubuntu: apt install jq curl" >&2
       exit 1
     }
   done
@@ -882,6 +882,7 @@ start_server() {
   [ -f "$DIR/basic.awk" ] || { echo "basic.awk must sit next to bbs.sh" >&2; exit 1; }
   [ "$FILES_ENABLED" = 1 ] && mkdir -p "$UPL"
   [ -f "$DIR/xfer.pl" ] || { echo "xfer.pl must sit next to bbs.sh" >&2; exit 1; }
+  [ -f "$DIR/listen.pl" ] || { echo "listen.pl must sit next to bbs.sh" >&2; exit 1; }
   echo "'$BBS_NAME' listening on port $PORT   (Ctrl-C to stop)"
   echo "Sysop bot: $BOT_USER, model $BOT_MODEL via $OLLAMA_URL, web search $([ "$BOT_WEB_SEARCH" = 1 ] && echo on || echo off)"
   [ "$FILES_ENABLED" = 1 ] && echo "File sharing: $UPL (max $MAX_UPLOAD_KB KB)" || echo "File sharing: off"
@@ -890,24 +891,28 @@ start_server() {
   fi
   echo "comix64 shell: $(comix_ok && echo "on, $COMIX_MAX_FILE_KB KB per file" || echo off)"
   echo "Web browser: $([ "$WEB_ENABLED" = 1 ] && echo "on, home $WEB_HOME" || echo off)"
-  # Supervise ncat: a caller leaving (idle boot, hangup, a crashed session) must
-  # never take the listener down. If ncat ever exits, log why and start it again.
+  # Supervise the listener: a caller leaving (idle boot, hangup, a crashed session) must
+  # never take the listener down. If it ever exits, log why and start it again.
   # Ctrl-C / TERM stop the server for real.
   local pid="" stop=0 rc
   trap 'stop=1; [ -n "$pid" ] && kill "$pid" 2>/dev/null' INT TERM
   trap '' HUP PIPE
   while [ "$stop" = 0 ]; do
-    ncat -lk -p "$PORT" --max-conns 64 --sh-exec "\"$BASH\" \"$DIR/bbs.sh\" session" &
+    perl "$DIR/listen.pl" "$PORT" 64 "$BASH" "$DIR/bbs.sh" session &
     pid=$!
     wait "$pid"; rc=$?
     while [ "$stop" = 0 ] && kill -0 "$pid" 2>/dev/null; do wait "$pid"; rc=$?; done   # wait is cut short by a trapped signal
     [ "$stop" = 1 ] && break
-    log_event "SERVER ncat exited (status $rc), restarting"
+    log_event "SERVER listener exited (status $rc), restarting"
     sleep 1
   done
   exit 0
 }
 
+# Bash reads a script as it runs it. The braces and "exit" make it read this whole
+# block first and nothing after it, so updating this file (git pull, an editor)
+# cannot break callers who are already connected.
+{
 case "${1:-start}" in
   start)   start_server ;;
   session)
@@ -925,3 +930,5 @@ case "${1:-start}" in
   session-petscii) session_main ;;
   *)       echo "usage: bash bbs.sh [start]" >&2; exit 1 ;;
 esac
+exit
+}

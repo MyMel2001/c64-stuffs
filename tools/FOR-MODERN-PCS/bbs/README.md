@@ -1,6 +1,6 @@
 # NodeMixaholic BBS
 
-A telnet bulletin board for macOS and Linux, written in Bash and awk. It uses `ncat` to accept connections, Bash for the BBS logic, and a sandboxed C64 BASIC interpreter written in awk for games and programs. There is also an optional AI chat bot, powered by Ollama, that users can mention in topics.
+A telnet bulletin board for macOS and Linux, written in Bash and awk. It uses a small Perl listener (`listen.pl`) to accept connections, Bash for the BBS logic, and a sandboxed C64 BASIC interpreter written in awk for games and programs. There is also an optional AI chat bot, powered by Ollama, that users can mention in topics.
 
 ## Features
 
@@ -22,7 +22,6 @@ The host must be running macOS or Linux.
 
 | Tool | Purpose | Required |
 |------|---------|----------|
-| `ncat` (from nmap) | Accepts telnet connections | Yes |
 | `perl` | Line input and file transfers | Yes (preinstalled on most systems) |
 | `awk` | Text processing and the BASIC interpreter | Yes (preinstalled on most systems) |
 | `curl` | Talks to Ollama | Yes |
@@ -32,13 +31,13 @@ The host must be running macOS or Linux.
 **macOS:**
 
 ```bash
-brew install nmap jq
+brew install jq
 ```
 
 **Debian or Ubuntu:**
 
 ```bash
-sudo apt install ncat jq curl
+sudo apt install jq curl
 ```
 
 **Optional, for the AI bot:** install Ollama from [ollama.com](https://ollama.com), then pull a model, for example:
@@ -49,7 +48,7 @@ ollama pull sparksammy/samantha-4-combo:small
 
 ## Quick Start
 
-1. Put `bbs.sh`, `basic.awk`, `comixsh.sh`, `tinyjs.awk` and `xfer.pl` in the same folder.
+1. Put `bbs.sh`, `listen.pl`, `basic.awk`, `comixsh.sh`, `tinyjs.awk` and `xfer.pl` in the same folder.
 2. Start the server from that folder:
 
    ```bash
@@ -76,6 +75,7 @@ basic.awk            C64 BASIC interpreter (sandboxed)
 comixsh.sh           comix64 shell (sandboxed)
 tinyjs.awk           JavaScript subset for the comix64 shell (sandboxed)
 xfer.pl              line input and XMODEM/YMODEM transfers
+listen.pl            accepts callers and starts a session for each
 config.env           settings, read fresh for every caller
 login-screen.txt     shown before login
 welcome.txt          shown after login
