@@ -38,6 +38,7 @@ The status bar on the last line shows the mode. The **left arrow key** (`←`, a
 | 2 / R / M | double click / right click / middle click |
 | H | hold the button down to drag; H again lets go |
 | U / N | scroll up / down |
+| , / . (the < and > keys) | scroll left / right |
 | Z or + / X or - | zoom in / out |
 | HOME | pointer to the middle |
 | T | text on or off (off shows only graphics) |
@@ -94,7 +95,7 @@ Set `BROWSER=epiphany-browser` in `config.env` and run `./desktop.sh start`. It 
 - Headings are yellow, links and buttons cyan. Buttons that have only an icon show their name.
 - The window is one C64 screen, and the toolbar has letters for icons: `<` `>` back and forward, `+` add a bookmark, `Bm` bookmarks, `Rd` reader mode, `=` menu, and the number of tabs.
 
-In typing mode, `C=` and `L` goes to the address bar; type an address or something to search for. Scroll with `U` and `N` in mouse mode, with the pointer on the page. `Rd` helps on pages with a cluttered layout. Pictures are still coarse blocks.
+In typing mode, `C=` and `L` goes to the address bar; type an address or something to search for. Scroll with `U` and `N` in mouse mode, and sideways with `,` and `.`, with the pointer on the page. `Rd` helps on pages with a cluttered layout. Pictures are still coarse blocks.
 
 It needs roughly 250 to 400 MB of memory for a simple page. Its own sandbox can't work inside the container and is switched off, so avoid sites you don't trust. The look of pages is set in `config/epiphany/user-stylesheet.css` and `user-javascript.js`.
 

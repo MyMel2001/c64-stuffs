@@ -799,7 +799,7 @@ I J K L               move a little
 RETURN, space         click
 2 double click    R   right click
 H hold/drop       M   middle click
-U scroll up       N   scroll down
+U N  scroll up, down   , .  left, right
 Z zoom in         X   zoom out
 T text on/off     P   sound on/off
 F draw again
@@ -973,6 +973,10 @@ class Session:
             self.click(8)
         elif low == "n":
             self.click(16)
+        elif b in (0x2C, 0x3C):                # , and <: wheel to the left
+            self.click(32)
+        elif b in (0x2E, 0x3E):                # . and >: wheel to the right
+            self.click(64)
         elif low == "h":
             self.held = not self.held
             self.vnc.pointer(self.x, self.y, int(self.held))
