@@ -12,8 +12,8 @@
 ;               $40+key      key up
 ;               $01          still here
 ; From the PC:  $06 / $15    pin right / wrong
-;               $80+bits     1 mouse mode, 2 ctrl, 4 alt, 8 shift, 16 meta,
-;                            32 caps lock. sent at least once a second
+;               $80+bits     1 mouse mode, 2 ctrl, 4 alt, 8 shift, 16 meta.
+;                            sent at least once a second
 ;               "q"          bye
 
 CHROUT = $ffd2
@@ -483,13 +483,13 @@ sscol
  ldx tmpx
  lsr bits
  inx
- cpx #5
+ cpx #4
  bne ssnext
  lda #$05
  jmp CHROUT
 
-modlo .byt <m_ctrl,<m_alt,<m_shift,<m_meta,<m_caps
-modhi .byt >m_ctrl,>m_alt,>m_shift,>m_meta,>m_caps
+modlo .byt <m_ctrl,<m_alt,<m_shift,<m_meta
+modhi .byt >m_ctrl,>m_alt,>m_shift,>m_meta
 
 ; ---------------------------------------------------------------- text
 title
@@ -1014,11 +1014,10 @@ m_ctrl .byt "Ctrl ", 0
 m_alt .byt "Alt ", 0
 m_shift .byt "Shift ", 0
 m_meta .byt "Meta ", 0
-m_caps .byt "Caps", 0
 m_help .byt "Hold keys as on any keyboard:", 13, 13, 13, 13, 13
  .byt $9e, "CTRL", $05, " Ctrl     ", $9e, "C=", $05, " Meta (Windows/Cmd)", 13
  .byt $9e, "CTRL + C=", $05, " Alt (then one may go)", 13
- .byt $9e, "SHIFT LOCK", $05, " Caps Lock, after a second", 13, 13
+ .byt $9e, "SHIFT LOCK", $05, " Shift, until unlocked", 13, 13
  .byt $9e, 95, 95, $05, " mouse/keyboard   ", $9e, 95, "Q", $05, " disconnect", 13
  .byt $9e, 95, "T", $05, " Tab  ", $9e, 95, "E", $05, " Esc  ", $9e, 95, "1-0+*", $05, " F1-F12", 13
  .byt $9e, 95, "C A S G", $05, " lock Ctrl Alt Shift Meta", 13

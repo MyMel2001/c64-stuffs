@@ -33,17 +33,17 @@ If a firewall is on, allow TCP port 6400 from your network. `--dry-run` prints w
 | C64 | Computer |
 | --- | --- |
 | CTRL | Ctrl |
-| C= | Meta (Windows / Command) |
+| C= | Meta (Windows / Command); tap it alone for the start menu |
 | CTRL + C= | Alt |
 | SHIFT | Shift |
-| SHIFT LOCK | Caps Lock |
+| SHIFT LOCK | Shift, held until you unlock it |
 | RUN/STOP | Escape |
 | CLR (shift + HOME) | End |
 | INST (shift + DEL) | Insert |
 | £ | `\` |
 
 - **Alt:** press CTRL and C= in any order. After that you can let go of one of them and Alt stays down. For many letters you have to: the C64's keyboard can't tell A from S, D from F, G from H, J from K and so on while both are held, so AIRMOUSE waits until one is released.
-- **SHIFT LOCK** is wired to the same contact as the left SHIFT. AIRMOUSE takes it for SHIFT LOCK when it is down for a second without another key. Until then it works as SHIFT.
+- **SHIFT LOCK** is wired to the same contact as the left SHIFT, so it works as on the C64: everything is shifted, 1 types `!` and cursor down goes up. It is not Caps Lock.
 
 `←` is the key at the top left. Hold it with the other key, or tap it first:
 
@@ -80,6 +80,7 @@ You can also dial `c64remote.py` from any PETSCII or ASCII terminal program (`AT
 
 - CTRL and a letter is Ctrl, except C, M, Q, S and T: those are the same codes as RUN/STOP, RETURN, cursor down, HOME and DEL. Use `←` C and the letter.
 - C= and a letter is Meta and the letter.
+- C= alone sends nothing. To tap Meta by itself (start menu), press `←` SPACE, or C= and @.
 - `←` C, A, S or G is for the next key only. Twice locks it, and a third time lets go.
 - `←` ? shows the help.
 

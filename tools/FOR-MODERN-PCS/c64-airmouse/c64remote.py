@@ -13,7 +13,7 @@ be held and combined as on a PC keyboard:
 
   CTRL        Ctrl              C=          Meta (Windows / Command)
   CTRL + C=   Alt; once both have been down, one of them is enough
-  SHIFT       Shift             SHIFT LOCK  Caps Lock, after a second
+  SHIFT       Shift             SHIFT LOCK  Shift, until unlocked
 
 "<-" below is the C64's left-arrow key, top left of the keyboard. Hold it with
 the other key, or tap it first.
@@ -40,6 +40,8 @@ It only sends characters, so nothing can be held, and:
   C= and a letter is Meta. CTRL and a letter is Ctrl, except C M Q S T, which
   are the same codes as STOP, RETURN, down, HOME and DEL: use <- C for those.
   <- C A S G   for the next key; twice locks it, a third time lets go
+  <- SPACE     taps Meta by itself (start menu); so does C= and @, because C=
+               alone sends nothing
   <- ?         help
 
 SECURITY: telnet is not encrypted, so the PIN and everything you type cross
@@ -133,6 +135,7 @@ MOUSE: WASD/cursor move, QEZC diagonal
 KEYS: CTRL+letter ctrl   C=+letter meta
  ←C ctrl  ←A alt  ←S shift  ←G meta
    (once: next key, twice: lock)
+ ←SPACE or C=+@  tap meta alone
  ←E esc  ←T tab  ←1-0 F1-F10  ←+ F11
  ←* F12  ←DEL fwd del  ←up/dn pg
  ←( {  ←) }  ←! |  ←' `  ←- _  ←^ ~
@@ -339,6 +342,8 @@ class Terminal:
             return chr(b - 32)
         if 0xC1 <= b <= 0xDA:
             return chr(b - 128)
+        if b == 0xA4:                        # Commodore key + @
+            return "cmd"
         if b in CBM_LETTERS:                 # Commodore key + letter = Meta
             return "meta:" + CBM_LETTERS[b]
         if 0x20 <= b <= 0x5E:                # 0x5C, pound, becomes backslash
@@ -420,6 +425,8 @@ class Session:
             self.press(tok[5:], "ctrl")
         elif tok.startswith("meta:"):
             self.press(tok[5:], "cmd")
+        elif tok == "cmd":
+            self.tap_meta()
         elif self.mouse:
             self.mouse_key(tok)
         else:
@@ -436,6 +443,8 @@ class Session:
             return False
         elif k == "?":
             self.term.send(HELP)
+        elif k in (" ", "cmd"):
+            self.tap_meta()
         elif k in PREFIX_MODS:
             mod = PREFIX_MODS[k]
             if mod not in self.mods:
@@ -449,6 +458,11 @@ class Session:
         elif k in PREFIX_KEYS:
             self.press(PREFIX_KEYS[k])
         return True
+
+    def tap_meta(self):
+        self.mods.pop("cmd", None)           # it can't be tapped while down
+        self.sync_locked()
+        self.press("cmd")
 
     def show_mods(self):
         self.term.send("[%s]" % ("+".join(
@@ -512,7 +526,6 @@ def click(out, button, count):
 class KeySession:
     """airmouse.prg: every key press and release of the C64 comes in."""
     SETTLE = 0.12         # wait this long for the other half of CTRL + C=
-    LOCK = 1.0            # SHIFT down alone for this long must be SHIFT LOCK
     SILENCE, GONE = 2.5, 15
     BUTTONS = {"space": "left", "r": "right", "m": "middle"}
 
@@ -522,9 +535,8 @@ class KeySession:
         self.mouse, self.speed = True, 5
         self.down = {}                       # C64 key -> time it went down
         self.locked = set()                  # modifiers locked with <- C A S G
-        self.alt = self.caps = False
+        self.alt = False
         self.meta_used = True                # no lone tap of C= to pass on
-        self.shift_used = False
         self.fn = self.fn_used = False       # the left-arrow key
         self.buttons, self.drag = {}, False  # C64 key -> mouse button
         self.moving, self.move_start = {}, 0.0
@@ -566,14 +578,12 @@ class KeySession:
         mods = self.logical_mods()
         return 0x80 | self.mouse | sum(
             bit for bit, on in ((2, "ctrl" in mods), (4, "alt" in mods),
-                                (8, "shift" in mods), (16, "cmd" in mods),
-                                (32, self.caps)) if on)
+                                (8, "shift" in mods), (16, "cmd" in mods)) if on)
 
     def busy(self):
         return bool(self.moving or self.scrolling or self.repeat
                     or not self.meta_used
-                    or self.logical_mods() != self.kb.mods
-                    or (15 in self.down and not self.shift_used))
+                    or self.logical_mods() != self.kb.mods)
 
     def feed(self, data):
         for b in data:
@@ -587,8 +597,8 @@ class KeySession:
         return MATRIX.index(name) in self.down
 
     def shifted(self):
-        return self.is_down("rshift") or (
-            self.is_down("lshift") and not self.caps)
+        # SHIFT LOCK is the left SHIFT's contact: it stays down until unlocked.
+        return self.is_down("lshift") or self.is_down("rshift")
 
     def logical_mods(self):
         mods = set(self.locked)
@@ -618,12 +628,6 @@ class KeySession:
             self.alt = False
         if name == "cbm" and down and not self.alt:
             self.meta_used = False
-        if name == "lshift":
-            self.shift_used = bool(down and (self.moving or self.buttons
-                                             or self.kb.held))
-            if not down and self.caps:
-                self.caps = False
-                self.kb.tap("caps_lock")
         if name == "cbm" and not down and not self.meta_used:
             self.meta_used = True            # tapped: open the start menu
             self.kb.tap("cmd")
@@ -639,7 +643,6 @@ class KeySession:
         name = MATRIX[i]
         if name in ("ctrl", "cbm", "lshift", "rshift"):
             return self.mod_changed(name, True)
-        self.shift_used = True
         if name == PREFIX:
             if self.fn:                      # tapped twice
                 self.fn, self.fn_used = False, True
@@ -751,13 +754,6 @@ class KeySession:
                 now - self.down[i] >= self.SETTLE for i in self.down
                 if MATRIX[i] in ("ctrl", "cbm")):
             self.apply_mods()
-        lock = self.down.get(MATRIX.index("lshift"))
-        if (lock is not None and not self.shift_used and not self.caps
-                and now - lock >= self.LOCK
-                and self.logical_mods() == {"shift"}):
-            self.caps = True
-            self.apply_mods()
-            self.kb.tap("caps_lock")
         if self.moving and now - self.move_start > 0.15:
             ramp = 1 + min(now - self.move_start - 0.15, 1.5) * 2
             pixels = SPEEDS[self.speed - 1] * 12 * ramp * (now - self.move_last)
@@ -795,9 +791,6 @@ class KeySession:
         self.alt = self.fn = False
         self.meta_used = True
         self.kb.release_all()
-        if self.caps:
-            self.caps = False
-            self.kb.tap("caps_lock")
 
 
 # ------------------------------------------------------------------- server
