@@ -12,6 +12,9 @@ tback    = $22
 tready   = $23
 tcnt     = $26
 fnoff    = $27
+; pointers of fire_pin. Not zp0-zp3: the music player overwrites those in its interrupt
+fpheat   = $28            ; 2 bytes
+fpsrc    = $2a            ; 2 bytes
 
 fx_init
  lda #0
@@ -194,13 +197,13 @@ rs sta $1000,y
 ; cells that burn all the time (the letters of the title)
 fire_pin
  lda #<fpin
- sta zp2
+ sta fpsrc
  lda #>fpin
- sta zp3
+ sta fpsrc+1
  lda #<(fheat+PINROW*40)
- sta zp0
+ sta fpheat
  lda #>(fheat+PINROW*40)
- sta zp1
+ sta fpheat+1
  lda tback
  beq @sa
  lda #<(SCRB+PINROW*40)
@@ -214,7 +217,7 @@ fire_pin
  lda #PINH
  sta tcnt
 @row ldy #39
-@c lda (zp2),y
+@c lda (fpsrc),y
  beq @n
  sta tmp4
  jsr random
@@ -223,24 +226,24 @@ fire_pin
  lda tmp4
  sec
  sbc tmp5
- sta (zp0),y
+ sta (fpheat),y
  tax
  lda flut,x
  sta (tmp2),y
 @n dey
  bpl @c
- lda zp2
+ lda fpsrc
  clc
  adc #40
- sta zp2
+ sta fpsrc
  bcc @1
- inc zp3
-@1 lda zp0
+ inc fpsrc+1
+@1 lda fpheat
  clc
  adc #40
- sta zp0
+ sta fpheat
  bcc @2
- inc zp1
+ inc fpheat+1
 @2 lda tmp2
  clc
  adc #40
