@@ -3,6 +3,7 @@
 
 # output of the per-game run scripts
 *.prg
+!tools/FOR-MODERN-PCS/c64-airmouse/airmouse.prg
 *.d64
 clean.bas
 
