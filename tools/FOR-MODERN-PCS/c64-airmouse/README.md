@@ -30,6 +30,21 @@ If the Ultimate has a network password, add `--push-password`.
 
 If a firewall is on, allow TCP port 6400 from your network. `--dry-run` prints what would be pressed instead of pressing it.
 
+### Text consoles and Wayland (Linux)
+
+Normally the keys go through the X11 desktop, so they don't reach a text console (Ctrl+Alt+F3) or a Wayland desktop. With uinput the computer sees a real keyboard and mouse instead. Set it up once, then start `c64remote.py` again:
+
+```bash
+sudo sh setup-uinput.sh
+```
+
+After that it is used automatically. To get to a console from the C64: `←` C, `←` A, `←` 3 is Ctrl+Alt+F3; then `←` C, `←` A lets go of Ctrl and Alt.
+
+- Start `c64remote.py` on the desktop first; it keeps working when you switch to a console, as long as you stay logged in on the desktop.
+- Your desktop's pointer speed and acceleration now apply, so the mouse can feel different. `--input desktop` goes back to the old way.
+- The setup lets every program of the user logged in at the computer press keys, as X11 always does. `sudo sh setup-uinput.sh remove` undoes it.
+- Consoles use a US layout, or the layout of the X11 desktop it was started on.
+
 ## Keys
 
 `airmouse.prg` sends every key press and every release, so you can hold and combine keys as on a PC keyboard.
@@ -92,7 +107,7 @@ You can also dial `c64remote.py` from any PETSCII or ASCII terminal program (`AT
 
 - The PIN and everything you type cross the network unencrypted. Use this at home, and never forward the port to the internet.
 - If the connection hangs, everything that was held is released after 2.5 seconds.
-- Wayland blocks programs that control the keyboard and mouse. Log in to an X11 session instead.
+- Wayland blocks programs that control the keyboard and mouse through the desktop. Set up uinput (above), or log in to an X11 session.
 
 ## Build
 
@@ -104,7 +119,7 @@ xa -XCA65 -o airmouse.prg airmouse.s
 
 ## Testing
 
-The C64 program was run in this repository's own C64 emulator (`_web/c64.js`), with a keyboard that ghosts like the real one and imitations of the Ultimate's command interface and of a SwiftLink modem. The key presses were checked in an X11 terminal. It also runs on a real C64 Ultimate, started with `--push`. It has not been tried with a SwiftLink on real hardware, or with Windows or macOS as the computer yet.
+The C64 program was run in this repository's own C64 emulator (`_web/c64.js`), with a keyboard that ghosts like the real one and imitations of the Ultimate's command interface and of a SwiftLink modem. The key presses were checked in an X11 terminal. The uinput mode was checked in the text consoles of a virtual machine, not on Wayland yet. It also runs on a real C64 Ultimate, started with `--push`. It has not been tried with a SwiftLink on real hardware, or with Windows or macOS as the computer yet.
 
 The LICENSE file in the root of the project applies.
 

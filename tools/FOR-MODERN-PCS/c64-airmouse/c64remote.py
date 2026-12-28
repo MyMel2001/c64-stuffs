@@ -44,6 +44,10 @@ It only sends characters, so nothing can be held, and:
                alone sends nothing
   <- ?         help
 
+LINUX TEXT CONSOLES (Ctrl+Alt+F3) AND WAYLAND need uinput: once, run
+    sudo sh setup-uinput.sh
+From then on it is used by itself; --input desktop goes back to the old way.
+
 SECURITY: telnet is not encrypted, so the PIN and everything you type cross
 the network in the clear. Use it on a home LAN; never port-forward it.
 """
@@ -53,6 +57,7 @@ import ipaddress
 import os
 import secrets
 import socket
+import struct
 import sys
 import threading
 import time
@@ -235,6 +240,83 @@ class Pynput:
 
     def scroll(self, dy):
         self.ms.scroll(0, dy)
+
+
+class Uinput:
+    """A virtual keyboard and mouse in the Linux kernel. Unlike Pynput it also
+    works in text consoles and on Wayland, but needs access to /dev/uinput."""
+    repeats = True                           # the kernel or the desktop does it
+    # Linux key codes: each string is a run of neighbouring keys (US layout).
+    ROWS = ((2, "1234567890-=", "!@#$%^&*()_+"),
+            (16, "qwertyuiop[]", "QWERTYUIOP{}"),
+            (30, "asdfghjkl;'`", 'ASDFGHJKL:"~'),
+            (43, "\\zxcvbnm,./", "|ZXCVBNM<>?"))
+    CHARS = {char: (shifted, first + i) for first, *rows in ROWS
+             for shifted, row in enumerate(rows) for i, char in enumerate(row)}
+    KEYS = {"esc": 1, "backspace": 14, "tab": 15, "enter": 28, "ctrl": 29,
+            "shift": 42, "alt": 56, "space": 57, "f11": 87, "f12": 88,
+            "home": 102, "up": 103, "page_up": 104, "left": 105, "right": 106,
+            "end": 107, "down": 108, "page_down": 109, "insert": 110,
+            "delete": 111, "cmd": 125,
+            **{f"f{n}": 58 + n for n in range(1, 11)}}
+    BUTTONS = {"left": 0x110, "right": 0x111, "middle": 0x112}
+    KEY, REL, REP = 1, 2, 20                 # event types
+    X, Y, WHEEL = 0, 1, 8
+    SET_TYPE, SET_KEY, SET_REL = 0x40045564, 0x40045565, 0x40045566
+    SETUP, CREATE = 0x405C5503, 0x5501
+
+    def __init__(self):
+        from fcntl import ioctl              # not on Windows
+        self.fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+        for kind in (self.KEY, self.REL, self.REP):
+            ioctl(self.fd, self.SET_TYPE, kind)
+        for code in {*range(1, 89), *self.KEYS.values(),
+                     *self.BUTTONS.values()}:
+            ioctl(self.fd, self.SET_KEY, code)
+        for code in (self.X, self.Y, self.WHEEL):
+            ioctl(self.fd, self.SET_REL, code)
+        ioctl(self.fd, self.SETUP, struct.pack(     # bus: virtual
+            "HHHH80sI", 6, 0xC64, 0xC64, 1, b"C64 AIRMOUSE", 0))
+        ioctl(self.fd, self.CREATE)
+        try:                                 # ask the desktop for its layout
+            from Xlib import display
+            self.x11 = display.Display()
+        except Exception:
+            self.x11 = None
+
+    def _find(self, char):
+        """(shifted, key code) of a character, or None."""
+        usual = {code for _, code in self.CHARS.values()}
+        # Skip keypad keys and the like; 86 is < > on European keyboards.
+        found = [(code - 8 == 86, index, code - 8)      # X counts from 8
+                 for code, index in (self.x11.keysym_to_keycodes(ord(char))
+                                     if self.x11 else ())
+                 if index in (0, 1) and code - 8 in usual | {86}]
+        return min(found)[1:] if found else self.CHARS.get(char)
+
+    def shift_for(self, char):
+        if char.isalpha():
+            return None
+        return bool((self._find(char) or (0,))[0])
+
+    def _send(self, *events):
+        for event in (*events, (0, 0, 0)):   # ends with a SYN
+            os.write(self.fd, struct.pack("llHHi", 0, 0, *event))
+
+    def key(self, name, down):
+        code = (self.KEYS.get(name) if len(name) > 1
+                else (self._find(name) or (0, None))[1])
+        if code:
+            self._send((self.KEY, code, int(down)))
+
+    def move(self, dx, dy):
+        self._send((self.REL, self.X, dx), (self.REL, self.Y, dy))
+
+    def button(self, name, down):
+        self._send((self.KEY, self.BUTTONS[name], int(down)))
+
+    def scroll(self, dy):
+        self._send((self.REL, self.WHEEL, dy))
 
 
 class Keyboard:
@@ -961,6 +1043,11 @@ def main():
                    help="negotiate character mode, for real telnet clients")
     p.add_argument("--dry-run", action="store_true",
                    help="print actions instead of doing them")
+    p.add_argument("--input", choices=("auto", "uinput", "desktop"),
+                   default="auto",
+                   help="how to press keys. uinput: Linux, also works in text"
+                        " consoles and\non Wayland. auto: uinput if it is set"
+                        " up, else desktop")
     p.add_argument("--allow-public", action="store_true",
                    help="accept non-LAN addresses (not recommended)")
     args = p.parse_args()
@@ -971,9 +1058,16 @@ def main():
             and 4 <= len(args.pin) <= 32):
         p.error("--pin must be 4 to 32 digits")
 
-    if args.dry_run:
-        backend = DryRun()
-    else:
+    backend = DryRun() if args.dry_run else None
+    if not backend and args.input != "desktop":
+        try:
+            backend = Uinput()
+            print("Using uinput: text consoles and Wayland work too.")
+        except (ImportError, OSError) as e:
+            if args.input == "uinput":
+                sys.exit(f"Can't use uinput: {e}\n"
+                         "Try: sudo sh setup-uinput.sh   (Linux only)")
+    if not backend:
         try:
             backend = Pynput()
         except Exception as e:
@@ -982,7 +1076,7 @@ def main():
                      "session, not over SSH)")
         if os.environ.get("XDG_SESSION_TYPE") == "wayland":
             print("Warning: this is a Wayland session. Control will be "
-                  "patchy or absent; log in with X11/Xorg instead.")
+                  "patchy or absent.\nTry: sudo sh setup-uinput.sh")
 
     host = lan_ip() if args.host == "0.0.0.0" else args.host
     print(f"On the C64:  run airmouse.prg, or ATDT {host}:{args.port}\n"
