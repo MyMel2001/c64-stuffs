@@ -65,7 +65,7 @@ import urllib.error
 import urllib.request
 
 PREFIX = "PREFIX"
-SPEEDS = [1, 3, 6, 12, 20, 35, 60, 100, 200]
+SPEEDS = [0.5, 1.5, 3, 6, 10, 17.5, 30, 50, 100]
 TAP = 0.03        # seconds a tapped key stays down; apps miss faster taps
 LOGIN_TIMEOUT = 60
 MAX_FAILS, LOCKOUT = 5, 60
@@ -575,7 +575,8 @@ class Session:
             repeat = k == self.last_move and now - self.last_time < 0.15
             self.streak = self.streak + 1 if repeat else 0
             self.last_move, self.last_time = k, now
-            step = round(SPEEDS[self.speed - 1] * min(1 + self.streak / 5, 4))
+            step = max(1, round(SPEEDS[self.speed - 1]
+                               * min(1 + self.streak / 5, 4)))
             dx, dy = MOVES[k]
             self.out.move(dx * step, dy * step)
         elif k in CLICKS:
@@ -805,7 +806,7 @@ class KeySession:
                 self.move_start, self.rest = now, [0.0, 0.0]
                 self.move_last = now + 0.15
             self.moving[i] = MOVES[name]
-            step = max(1, SPEEDS[self.speed - 1] // 4)
+            step = max(1, int(SPEEDS[self.speed - 1] / 4))
             self.out.move(*(d * step for d in MOVES[name]))
         elif name in self.BUTTONS:
             if self.drag:
