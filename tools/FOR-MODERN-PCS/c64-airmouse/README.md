@@ -1,5 +1,9 @@
 # c64-airmouse
 
+> "It's my way or the highway - and the highway ain't got $#!7"
+>
+> — The Angry Video Game Nerd, *Big Rigs: Over the Road Racing*
+
 Make your C64 into a not-so-air-mouse: use a Commodore 64 as the keyboard and mouse of a modern computer, over your network.
 
 ```
