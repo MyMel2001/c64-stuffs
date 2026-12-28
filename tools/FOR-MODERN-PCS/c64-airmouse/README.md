@@ -100,7 +100,7 @@ xa -XCA65 -o airmouse.prg airmouse.s
 
 ## Testing
 
-The C64 program was run in this repository's own C64 emulator (`_web/c64.js`), with a keyboard that ghosts like the real one and imitations of the Ultimate's command interface and of a SwiftLink modem. The key presses were checked in an X11 terminal. It has not been run on a real C64, on Windows or on macOS yet.
+The C64 program was run in this repository's own C64 emulator (`_web/c64.js`), with a keyboard that ghosts like the real one and imitations of the Ultimate's command interface and of a SwiftLink modem. The key presses were checked in an X11 terminal. It also runs on a real C64 Ultimate, started with `--push`. It has not been tried with a SwiftLink on real hardware, or with Windows or macOS as the computer yet.
 
 The LICENSE file in the root of the project applies.
 
