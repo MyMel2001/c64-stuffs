@@ -82,13 +82,16 @@ fx_init
  rts
 
 fx_main
- ; Move one cell every eight frames. Reverse at chamber ends.
+ ; Raster-lock, then move one grain every 24 frames.
+ WAITLINE(250)
  inc tick
  lda tick
- and #7
+ cmp #24
  beq @tickgo
  jmp @done
 @tickgo
+ lda #0
+ sta tick
  lda phase
  beq @fall
  cmp #2
