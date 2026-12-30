@@ -54,11 +54,11 @@ fx_init
  ldx #0
 @rim
  lda #81
- sta $0400+40*5+10,x
- sta $0400+40*19+10,x
+ sta $0400+40*7+10,x
+ sta $0400+40*21+10,x
  lda #81
- sta $0400+40*6+10,x
- sta $0400+40*18+10,x
+ sta $0400+40*13+10,x
+ sta $0400+40*15+10,x
  inx
  cpx #20
  bne @rim
@@ -91,12 +91,9 @@ fx_main
 @tickgo
  lda phase
  beq @fall
- lda grain
- cmp #25
- bcc @movegrain
- jmp @flip
-@movegrain
- ; shift current cell into matching lower-bulb destination.
+ cmp #2
+ beq @refill
+ ; drain upper bulb into lower bulb, one matching cell per tick.
  ldx grain
  lda poslo,x
  sta tmp0
@@ -105,7 +102,6 @@ fx_main
  lda #32
  ldy #0
  sta (tmp0),y
- ldx grain
  lda dstlo,x
  sta tmp0
  lda dsthi,x
@@ -114,18 +110,17 @@ fx_main
  ldy #0
  sta (tmp0),y
  inc grain
- jmp @done
-@flip
+ lda grain
+ cmp #25
+ bne @done
  lda #0
  sta phase
  lda #24
  sta grain
  jmp @done
 @fall
- ; clear bottom bulb from narrow neck outward, then refill top.
- lda grain
- bmi @backtop
- tax
+ ; empty lower bulb from widest row toward neck.
+ ldx grain
  lda dstlo,x
  sta tmp0
  lda dsthi,x
@@ -133,13 +128,19 @@ fx_main
  lda #32
  ldy #0
  sta (tmp0),y
+ lda grain
+ beq @startrefill
  dec grain
  jmp @done
-@backtop
- lda grain
- clc
- adc #25
- tax
+@startrefill
+ lda #2
+ sta phase
+ lda #24
+ sta grain
+ jmp @done
+@refill
+ ; rebuild upper bulb from neck outward.
+ ldx grain
  lda poslo,x
  sta tmp0
  lda poshi,x
@@ -147,12 +148,11 @@ fx_main
  lda #81
  ldy #0
  sta (tmp0),y
- inc grain
  lda grain
- cmp #25
- beq @refilldone
+ beq @cycle
+ dec grain
  jmp @done
-@refilldone
+@cycle
  lda #1
  sta phase
  lda #0
