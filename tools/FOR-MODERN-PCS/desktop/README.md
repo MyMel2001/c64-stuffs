@@ -125,7 +125,7 @@ YouTube changes often, and then older versions of [yt-dlp](https://github.com/yt
 
 ## Claude Desktop
 
-Type `claude-desktop &` in the terminal. The first start takes about half a minute. To log in, use GNOME Web as the browser: at the end it asks what to open the link with. Press F4 until `Open` turns white, then RETURN, or click it. Claude Desktop's own sandbox can't work inside the container and is switched off. It may ask for a new password for its key storage; that is one you make up.
+This module has been removed due to Anthropic *installing literal spyware* into their client as a "test". Declaude, and may Local, Open-weight (and/or Open Source) AI models win.
 
 ## Sound
 
