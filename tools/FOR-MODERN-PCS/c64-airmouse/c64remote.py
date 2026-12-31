@@ -194,7 +194,7 @@ class Pynput:
     def _win_code(self, char):
         """(shifted, virtual key), or None if it takes more than Shift."""
         import ctypes
-        found = ctypes.windll.user32.VkKeyScanW(ord(char)) & 0xFFFF
+        found = ctypes.windll.user32.VkKeyScanW(char) & 0xFFFF
         return (found >> 8, found & 0xFF) if found >> 8 in (0, 1) else None
 
     def shift_for(self, char):
